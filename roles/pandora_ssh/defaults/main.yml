@@ -1,0 +1,19 @@
+---
+# THESE VARIABLE MUST BE DECLARED START
+pandora_ssh_delete: false
+pandora_ssh_update_cache: true
+# THESE VARIABLE MUST BE DECLARED END
+
+# THESE VARIABLE CAN BE DECLARED START
+pandora_ssh_fallback_mode: false
+pandora_ssh_fallback_try_connection_timeout: 10
+pandora_ssh_fallback_check_connection_timeout: 120
+pandora_ssh_fallback_user_name: root
+# pandora_ssh_fallback_user_password: password
+# pandora_ssh_fallback_user_ssh_key_file: path/to/ssh/key
+
+pandora_ssh_auto_change_root_password: true
+pandora_ssh_default_refresh_interval: 30
+pandora_ssh_force_command: ""
+pandora_ssh_force_command_users: []
+# THESE VARIABLE CAN BE DECLARED END

@@ -1,0 +1,9 @@
+configure system chassisid "{{ ansible_fqdn }}"
+configure system hostname "{{ ansible_fqdn }}"
+configure lldp portidsubtype ifname
+
+configure system interface pattern "{{ lldpd_physical_interface_list | join(',') }}"
+
+# configure system interface pattern !*,!!ens*,!!eth*,!!enp*
+# configure system interface pattern !team*,!bond*,!bridge*,!docker*,!tun*,!tap*,!kube*,!veth*,!vbox*,!vmnet*,!ppp*,*
+#

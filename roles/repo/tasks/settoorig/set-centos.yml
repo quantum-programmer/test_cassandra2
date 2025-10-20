@@ -1,0 +1,25 @@
+---
+- name: Find all of the repo files inside {{ repo_centos_path }}
+  ansible.builtin.find:
+    paths: "{{ repo_centos_path }}"
+    patterns: "*.repo"
+  register: repos
+
+- name: Delete mirror preferences (Centos <=7)
+  when: ansible_distribution_major_version is version('7', '<=')
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: "(.*({{ repo_centos_mirror_kontur }}.*?).*)(\n{{ repo_centos7_preferences }})"
+    replace: \1
+  loop: "{{ repos.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Replace kontur mirror to original mirror
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: "{{ repo_centos_mirror_kontur }}"
+    replace: "{{ repo_centos_mirror_original }}"
+  loop: "{{ repos.files }}"
+  loop_control:
+    label: "{{ item.path }}"

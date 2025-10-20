@@ -1,0 +1,5 @@
+- name: git must be installed
+  yum: name=git state=present
+
+- name: git-lfs must be installed
+  yum: name=git-lfs state=present

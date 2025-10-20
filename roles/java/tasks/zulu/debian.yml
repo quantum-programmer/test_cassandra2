@@ -1,0 +1,23 @@
+- name: "[ Zulu ] Add an Apt signing key, uses whichever key is at the URL"
+  ansible.builtin.apt_key:
+    id: "0xB1998361219BD9C9"
+    keyserver: "keyserver.ubuntu.com"
+    state: present
+
+- name: "[ Zulu ] Add repository into sources list"
+  ansible.builtin.apt_repository:
+    repo: "{{ item }}"
+    state: present
+    update_cache: true
+  with_items: "{{ java_repository_list.ubuntu.zulu }}"
+
+- name: "[ Zulu ] Install java"
+  ansible.builtin.apt:
+    name: "{{ java_zulu_name }}"
+    state: present
+    update_cache: true
+  when: not ansible_check_mode
+
+- name: "[ Zulu ] Export java_home"
+  ansible.builtin.include_tasks: export_java_home.yml
+  when: java_export_home

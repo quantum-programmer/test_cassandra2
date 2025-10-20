@@ -1,0 +1,6 @@
+---
+- name: "[ Python3 - INCLUDE ] Checking pip"
+  include_tasks: validate.yml
+
+- name: "[ Python3 - INCLUDE ] Install Python3"
+  include_tasks: "{{ ansible_distribution|lower }}/install.yml"

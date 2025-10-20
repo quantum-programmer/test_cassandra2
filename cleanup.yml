@@ -1,0 +1,25 @@
+- name: Cleanup на максимальной скорости
+  hosts: db
+  serial: 1
+  tasks:
+    - name: Запомнить скорость компакшена compactionthroughput
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} getcompactionthroughput | grep -o '[[:digit:]]*'"
+      register: _compactionthroughput
+
+    - name: Скорость компакшена до выполнения плейбука
+      ansible.builtin.debug:
+        msg: "{{ compactionthroughput.stdout }}"
+
+    - name: Установить скорость компакшена {{ cassandra_concurrent_compactors | default(0) }}
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} setcompactionthroughput {{ cassandra_concurrent_compactors | default(0) }}"
+
+    - name: Cleanup всех данных ноды
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} cleanup -j {{ threads | default(0) }}"
+      when: ks is undefined
+
+    - name: Cleanup кейспейса {{ ks }}
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} cleanup -j {{ threads | default(0) }} -- {{ ks }}"
+      when: ks is defined
+
+    - name: Вернуть прежнюю скорость компакшена compactionthroughput
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} setcompactionthroughput {{ _compactionthroughput.stdout }}"

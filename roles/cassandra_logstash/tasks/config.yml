@@ -1,0 +1,39 @@
+- name: Find old logstash config files
+  find:
+    paths: /etc/logstash/conf.d/
+    patterns: "cassandra-*.conf"
+  register: files_to_delete
+
+- name: Delete old logstash config files
+  file:
+    path: "{{ item.path }}"
+    state: absent
+  with_items: "{{ files_to_delete.files }}"
+
+- name: create logstash configuration files for cassandra logs
+  template:
+    src: "conf.d/{{ item }}.j2"
+    dest: "/etc/logstash/conf.d/{{ item }}{{ cassandra_logstash_relocatable_suffix }}.conf"
+    mode: 0644
+  with_items:
+    - cassandra_gc_input
+    - cassandra_system_log_input
+    - cassandra_gc_output
+    - cassandra_system_log_output
+    - cassandra_gc_filter
+    - cassandra_system_log_filter
+  notify: restart logstash
+  no_log: True
+
+- name: create logstash configuration files for syslog
+  template:
+    src: "conf.d/{{ item }}.j2"
+    dest: "/etc/logstash/conf.d/{{ item }}.conf"
+    mode: 0644
+  with_items:
+    - syslog_input
+    - syslog_filter
+    - syslog_output
+  when: logstash_syslog_collect
+  notify: restart logstash
+  no_log: True

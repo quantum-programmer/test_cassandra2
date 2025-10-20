@@ -1,0 +1,11 @@
+- name: "[ {{ java_vendor }} ] Make sure /etc/profile.d exists"
+  ansible.builtin.file:
+    path: /etc/profile.d
+    state: directory
+    mode: '0755'
+
+- name: "[ {{ java_vendor }} ] Export JAVA_HOME"
+  ansible.builtin.template:
+    src: "{{ java_vendor }}/java_home.sh.j2"
+    dest: /etc/profile.d/java_home.sh
+    mode: "a+x"

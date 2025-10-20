@@ -1,0 +1,22 @@
+enabled = {{ diamond_processresources_enabled }}
+path_prefix = {{ diamond_metrics_prefix }}.{{ diamond_metrics_suffix }}
+unit=B
+info_keys= {{ diamond_processresources_keys }}
+include=ProcessResourcesCollector
+
+{% if diamond_processresources_list|length > 0 %}
+[process]
+{% for i in diamond_processresources_list %}
+
+[[{{ i.metric_name }}]]
+{% if i.process_name is defined %}
+name={{ i.process_name }}
+{% endif %}
+{% if i.cmdline is defined %}
+cmdline={{ i.cmdline }}
+{% endif %}
+{% if i.exe is defined %}
+exe={{ i.exe }}
+{% endif %}
+{% endfor %}
+{% endif %}

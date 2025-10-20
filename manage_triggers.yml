@@ -1,0 +1,13 @@
+- name: Настройка триггеров в Moira
+  hosts: db
+  become: true
+  roles:
+    - role: moira-alert.moira-trigger-role
+      moira_api: https://moira.skbkontur.ru/api/
+      moira_auth_user: '{{ moira_api_auth_user }}'
+      moira_auth_pass: '{{ moira_api_auth_pass }}'
+      delegate_to: 127.0.0.1
+      run_once: true
+      dry_run: false
+  vars:
+    ansible_host: '{{ inventory_hostname }}'

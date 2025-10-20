@@ -1,0 +1,23 @@
+---
+# converge file for cassandra_repair
+# example arguments to a role:
+
+# - name: Converge
+#   hosts: all
+  # pre_tasks:
+  #   - name: test
+  #     set_fact:
+  #       ansible_virtualization_role: 'host'
+  #       ansible_domain: 'WP.KONTUR'
+#   roles:
+#     - role: cassandra_repair
+#       cassandra_repair_var_must_be_exist: value
+#       cassandra_repair_var_can_be_exist: value
+
+- name: Converge
+  hosts: all
+  roles:
+    - role: cassandra_repair
+      vars:
+        cassandra_repair_reaper_host: 'reaper.example'
+        cassandra_repair_cluster_name: 'cluster_name'

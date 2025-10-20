@@ -1,0 +1,7 @@
+- hosts: db
+  become: yes
+  roles:
+    - cassandra_lucene_libs
+  tags:
+    - cassandra
+    - cassandra_config

@@ -1,0 +1,22 @@
+---
+# meta file for sd_daemon
+galaxy_info:
+  author: 'yakovleva.as'
+  description: ''
+  support_chat: '#db_support'
+  template_version: 1.0
+  company: SKB Kontur
+  license: Private use
+  min_ansible_version: 2.9
+  platforms:
+    - name: Centos
+      versions:
+        - 7
+  galaxy_tags:
+    - 'sd_daemon'
+
+dependencies:
+  - role: repo
+    when: repo_installed is not defined or not repo_installed
+  - role: java
+    when: java_installed is not defined or not java_installed

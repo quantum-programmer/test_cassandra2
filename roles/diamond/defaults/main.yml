@@ -1,0 +1,76 @@
+diamond_graphite_host: graphite-relay.skbkontur.ru
+diamond_graphite_port: 2003
+diamond_graphite_interval: 60
+
+diamond_diskspace_byte_unit: gigabyte
+diamond_diskspace_exclude_filters: ^/boot, ^/home
+diamond_elasticsearch_enabled: False
+diamond_elasticsearch_logstash_mode: False
+diamond_elasticsearch_http_port: 9200
+diamond_elasticsearch_stats: jvm,thread_pool,indices
+diamond_elasticsearch_whitelist: "^(cache|disk|fielddata|http|segments|indices.(_all|datastore|docs)|jvm|network|process|thread_pool|transport)"
+
+diamond_haproxy_enabled: False
+
+diamond_hadoop_enabled: False
+diamond_hadoop_byte_unit: byte
+diamond_hadoop_ct: True
+diamond_hadoop_metrics:  /var/log/hadoop/*-metrics.out,
+diamond_hadoop_whitelist: []
+diamond_hadoop_truncate: True
+
+diamond_memcached_enabled: False
+
+diamond_mongodb_enabled: False
+diamond_mongodb_port: 27017
+diamond_mongodb_databases: ^$
+diamond_mongodb_ignore_collections: .*
+
+diamond_nginx_enabled: False
+diamond_nginx_host: "localhost"
+diamond_nginx_port: 8181
+diamond_nginx_path: "/nginx_status"
+
+diamond_ntpd_enabled: False
+
+diamond_rabbitmq_enabled: False
+diamond_rabbitmq_cluster: False
+diamond_rabbitmq_host: "localhost:15672"
+
+diamond_supervisord_enabled: False
+diamond_portstat_enabled: False
+diamond_portstat_ports: {}
+diamond_cpu_percore: False
+
+diamond_processresources_enabled: False
+diamond_processresources_keys: num_ctx_switches, cpu_percent, cpu_times, io_counters, num_threads, num_fds, memory_percent, memory_info,
+diamond_processresources_list: {}
+# diamond_processresources_list:
+#   - metric_name: moira-cache
+#     process_name: cache
+#   - metric_name: dtrace-processor
+#     cmdline: /gate/processor\.py
+
+diamond_zookeeper_enabled: False
+diamond_redis_enabled: False
+diamond_kafka_enabled: False
+diamond_kafka_byte_unit: byte
+diamond_kafka_ct: False
+
+diamond_docker_enabled: False
+diamond_metrics_suffix: system
+
+diamond_postgres_enabled: False
+diamond_postgres_port: 5432
+diamond_postgres_user: postgres
+diamond_postgres_password: postgres
+
+diamond_smart_enabled: False
+
+# THESE VARIABLE CAN BE DECLARED
+# diamond_network_interfaces: "['enp1s0f0']"
+# diamond_elasticsearch_instances:
+
+# THESE VARIABLE MUST BE DECLARED
+# diamond_metrics_prefix
+

@@ -1,0 +1,10 @@
+---
+galaxy_info:
+  author: 'east1k'
+  description: 'Manage configuration VM over vmsapi'
+  support_chat: '#ansible_support'
+  company: 'SKB Kontur'
+  license: 'license (MIT)'
+  min_ansible_version: 2.8
+
+dependencies: []

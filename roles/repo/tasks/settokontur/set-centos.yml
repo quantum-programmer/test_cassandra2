@@ -1,0 +1,36 @@
+---
+- name: Find all of the repo files inside {{ repo_centos_path }}
+  ansible.builtin.find:
+    paths: "{{ repo_centos_path }}"
+    patterns: "*.repo"
+  register: repos
+
+# deleting the parameters that were previously added by the repo role
+- name: Remove deprecated repo parameters
+  when: ansible_distribution_major_version is version('8', '>=')
+  ansible.builtin.lineinfile:
+    path: "{{ item.1.path }}"
+    regexp: "^{{ item.0 }}=.*"
+    state: absent
+  loop: "{{ repo_deprecated_params_for_centos8_and_later | product(repos.files) | list }}"
+  loop_control:
+    label: "{{ item.1.path }}: {{ item.0 }}"
+
+- name: "CentOS 7: Ensure mirrorlist_expire is set"
+  when: ansible_distribution_major_version is version('7', '<=')
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: "(.*({{ repo_centos_mirror_original }}.*?).*)$(?!\n{{ repo_centos7_preferences }})"
+    replace: "\\1\n{{ repo_centos7_preferences }}"
+  loop: "{{ repos.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: Replace original mirror to kontur mirror
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: "{{ repo_centos_mirror_original }}"
+    replace: "{{ repo_centos_mirror_kontur }}"
+  loop: "{{ repos.files }}"
+  loop_control:
+    label: "{{ item.path }}"

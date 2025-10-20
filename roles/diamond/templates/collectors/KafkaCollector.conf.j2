@@ -1,0 +1,6 @@
+enabled = {{ diamond_kafka_enabled }}
+byte_unit = {{ diamond_kafka_byte_unit }}
+measure_collector_time = {{ diamond_kafka_ct | default(False)}}
+metrics_blacklist = {{ diamond_hadoop_metrics_bl | default(None) }}
+metrics_whitelist = {{ diamond_hadoop_metrics_wl | default(None) }}
+port = {{ diamond_kafka_port | default(9999) }}

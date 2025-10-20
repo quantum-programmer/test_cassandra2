@@ -1,0 +1,8 @@
+- name: restart diamond
+  service:
+    name: diamond
+    state: restarted
+
+- name: update systemd
+  systemd:
+    daemon_reload: yes

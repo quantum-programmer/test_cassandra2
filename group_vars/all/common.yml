@@ -1,0 +1,49 @@
+# Здесь определяются общие для всех проектов и всех площадок хостинга параметры
+# Moira
+moira_api: "https://moira.skbkontur.ru/api/"
+cassandra_node_count: "{{ groups['db'] | length }}" # используется в триггерах
+
+# Misc
+repo_disable: True # repo из ansible-common-roles удалить
+ansible_host: "{{ inventory_hostname }}.{{ domain }}"
+env_label: "{{ 'production' if (environment_type == 'Production') else 'staging' }}" # красит консоль
+
+# Cassandra
+cassandra_hosts_group: db
+cassandra_seed_hosts_group: seeds
+cassandra_major_version: "{{ cassandra_version | regex_replace('^(\\d+)(.\\d+)$', '\\1') }}"
+
+# Reaper
+cassandra_repair_cluster_name: "{{ cassandra_cluster_name }}"
+cassandra_repair_cluster_jmx_port: "{{ cassandra_jmx_port | default(7199) | int }}"
+
+#-----only for 3.11
+# Logstash
+logstash_timezone: "Europe/Moscow"
+cassandra_gc_graphite_prefix: DB.{{ project_name }}.{{ environment_type }}.Cassandra
+elk_prefix: "{{ project_name | lower }}-{{ environment_type | lower }}"
+logstash_hercules_stream: "{{ 'logs_dbaas_prod' if (environment_type == 'Production') else 'logs_dbaas_cloud' }}"
+hercules_api_key: "{{ hercules_api_key_prod if (environment_type == 'Production') else hercules_api_key_cloud }}"
+
+# Diamond
+diamond_ntpd_enabled: true
+diamond_clean_disabled_collectors: false
+diamond_metrics_ntpd_extended: True
+diamond_metrics_ntpd_name: "ntpd"
+diamond_metrics_suffix: ""
+diamond_metrics_prefix: DB.{{ project_name }}.{{ environment_type }}.System
+
+# Jmxtrans
+jmxtrans_cassandra_clusters:
+  - cluster_name: "{{ cassandra_cluster_name }}"
+    jmx_port: "{{ cassandra_jmx_port | default(7199) }}"
+    enable_jmxtrans: true
+    cassandra_version: "{{ cassandra_version | regex_replace('^(\\d+.)(\\d+)$', '\\1X') }}"
+    hosts: "{{ groups[cassandra_hosts_group] }}"
+    jmx_username: ""
+    jmx_password: ""
+    graphite_prefix: DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}
+
+# Restart notification
+cassandra_restart_mm_notification_channel_dba: 
+  - dbaas-sdi

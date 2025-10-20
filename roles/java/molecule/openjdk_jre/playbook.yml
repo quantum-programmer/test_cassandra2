@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+  roles:
+    - role: ../../java
+      java_vendor: openjdk
+      java_type: jre
+      java_version: 11
+      java_export_home: True

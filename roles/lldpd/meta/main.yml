@@ -1,0 +1,29 @@
+galaxy_info:
+  role_name: lldp
+  namespace: kontur
+  author: "@alexey.petrenko @kats.l"
+  description: 'Install and configure lldpd daemon. Remove lldpad daemon.'
+  support_chat: '#infra_support'
+  template_version: 1.0
+  company: SKB Kontur
+  license: Private use
+  min_ansible_version: 2.10
+  platforms:
+    - name: Debian
+      versions:
+        - 11
+        - 10
+    - name: Centos
+      versions:
+        - 9
+        - 8
+        - 7
+    - name: Ubuntu
+      version:
+        - 20.04
+
+  galaxy_tags: []
+
+  optional_dependencies: []
+
+dependencies: []

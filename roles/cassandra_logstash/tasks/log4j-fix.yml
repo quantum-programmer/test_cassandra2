@@ -1,0 +1,35 @@
+---
+- name: "get Log4j core file path"
+  find:
+    paths: "/usr/share/logstash/logstash-core/lib/jars/"
+    patterns: 'log4j-core-*.jar'
+  register: log4j_core_path
+
+- name: "get Log4j version"
+  set_fact:
+    log4j_version: "{{ log4j_core_path.files[0].path | basename | regex_search('\\d\\.\\d+\\.\\d') }}"
+  check_mode: False
+  when: log4j_core_path.matched > 0
+
+- name: "block of tasks for patching Log4j from 2.0 to 2.17.0"
+  when:
+    - not ansible_check_mode
+    - log4j_version is defined
+    - log4j_version is version('2.0.0', '>=')
+    - log4j_version is version('2.17.0', '<')
+  block:
+    - name: "remove JndiLookup class"
+      command:
+        cmd: "zip -q -d {{ log4j_core_path.files[0].path }} org/apache/logging/log4j/core/lookup/JndiLookup.class"
+      register: result
+      failed_when:
+        - result.rc != 0
+        - not "Nothing to do!" in result.stdout
+      changed_when:
+        - result.rc == 0
+      notify: restart logstash
+    - name: "update Log4j core file owner"
+      file:
+        path: "{{ log4j_core_path.files[0].path }}"
+        owner: logstash
+        group: logstash

@@ -1,0 +1,82 @@
+# defaults file for install_zabbix_agent (fake psk data only for start!)
+zabbix_psk_key: 000041bf15a541438856d9b7db6169d8
+zbx_service_ip: default
+build: 1.0
+psk_number: PSK 003
+zabbix_dir: /etc/zabbix
+zabbix_plugins_url: https://nexus.kontur.host/repository/kontur-raw/zabbix/linux/zabbix_loadableplugins_linux_7.zip
+zabbix_diskutils_url: https://nexus.kontur.host/repository/kontur-raw/zabbix/linux/zabbix_diskutils_linux_7.zip
+zabbix_osutils_url: https://nexus.kontur.host/repository/kontur-raw/zabbix/linux/zabbix_osutils_linux.zip
+
+zabbix_server_default: sd2-zabbix-msk01.sys-msk.kontur-extern.ru,dtl-zabbix-msk02.sys-msk.kontur-extern.ru,bst-zabbix-msk01.sys-msk.kontur-extern.ru,sd2-zabbix-proxy-dev.dev.kontur.ru,10.70.0.59,10.0.178.50
+zabbix_serveractive_default: sd2-zabbix-msk01.sys-msk.kontur-extern.ru;dtl-zabbix-msk02.sys-msk.kontur-extern.ru;bst-zabbix-msk01.sys-msk.kontur-extern.ru;sd2-zabbix-proxy-dev.dev.kontur.ru;10.70.0.59,10.0.178.50
+
+zabbix_server_list:
+  "sys-msk.kontur-extern.ru": sd2-zabbix-msk01.sys-msk.kontur-extern.ru,dtl-zabbix-msk02.sys-msk.kontur-extern.ru,bst-zabbix-msk01.sys-msk.kontur-extern.ru
+  "sd.kontur.ru": sd2-zabbix-msk01.sys-msk.kontur-extern.ru,dtl-zabbix-msk02.sys-msk.kontur-extern.ru,bst-zabbix-msk01.sys-msk.kontur-extern.ru
+  "cloudcrypt.kontur": 10.70.0.59
+  "cbuc.kontur": 10.70.0.59
+  "workgroup": 10.70.0.59
+  "cacabinet.kontur": 10.70.0.59
+  "kfc.emb.ru": 8m-zabbix-proxy-n1.kfc.emb.ru
+  "dev.kontur.ru": sd2-zabbix-proxy-dev.dev.kontur.ru
+  "skbkontur.ru": sd2-zabbix-proxy-dev.dev.kontur.ru,sd2-zabbix-msk01.sys-msk.kontur-extern.ru,dtl-zabbix-msk02.sys-msk.kontur-extern.ru,bst-zabbix-msk01.sys-msk.kontur-extern.ru
+  "kontur.ru": sd2-zabbix-proxy-dev.dev.kontur.ru
+  "kontur": zabbix-proxy-kontur.kontur
+  "kontur.host": sd2-zabbix-msk01.sys-msk.kontur-extern.ru,dtl-zabbix-msk02.sys-msk.kontur-extern.ru,bst-zabbix-msk01.sys-msk.kontur-extern.ru,sd2-zabbix-proxy-dev.dev.kontur.ru
+  "": sd2-zabbix-msk01.sys-msk.kontur-extern.ru,dtl-zabbix-msk02.sys-msk.kontur-extern.ru,bst-zabbix-msk01.sys-msk.kontur-extern.ru,sd2-zabbix-proxy-dev.dev.kontur.ru,10.70.0.59
+
+zabbix_serveractive_list:
+  "sys-msk.kontur-extern.ru": sd2-zabbix-msk01.sys-msk.kontur-extern.ru;dtl-zabbix-msk02.sys-msk.kontur-extern.ru;bst-zabbix-msk01.sys-msk.kontur-extern.ru
+  "sd.kontur.ru": sd2-zabbix-msk01.sys-msk.kontur-extern.ru;dtl-zabbix-msk02.sys-msk.kontur-extern.ru;bst-zabbix-msk01.sys-msk.kontur-extern.ru
+  "cloudcrypt.kontur": 10.70.0.59
+  "cbuc.kontur": 10.70.0.59
+  "workgroup": 10.70.0.59
+  "cacabinet.kontur": 10.70.0.59
+  "kfc.emb.ru": 8m-zabbix-proxy-n1.kfc.emb.ru
+  "dev.kontur.ru": sd2-zabbix-proxy-dev.dev.kontur.ru
+  "skbkontur.ru": sd2-zabbix-proxy-dev.dev.kontur.ru;sd2-zabbix-msk01.sys-msk.kontur-extern.ru;dtl-zabbix-msk02.sys-msk.kontur-extern.ru;bst-zabbix-msk01.sys-msk.kontur-extern.ru
+  "kontur.ru": sd2-zabbix-proxy-dev.dev.kontur.ru
+  "kontur": zabbix-proxy-kontur.kontur
+  "kontur.host": sd2-zabbix-msk01.sys-msk.kontur-extern.ru;dtl-zabbix-msk02.sys-msk.kontur-extern.ru;sd2-zabbix-proxy-dev.dev.kontur.ru;bst-zabbix-msk01.sys-msk.kontur-extern.ru
+  "": sd2-zabbix-msk01.sys-msk.kontur-extern.ru,dtl-zabbix-msk02.sys-msk.kontur-extern.ru,bst-zabbix-msk01.sys-msk.kontur-extern.ru,sd2-zabbix-proxy-dev.dev.kontur.ru,10.70.0.59
+
+zabbix_centos_package_list:
+  - sg3_utils
+  - pciutils
+  - ethtool
+  - dmidecode
+  - crontabs
+  - tar
+  - unzip
+
+zabbix_deb_package_list:
+  - sg3-utils
+  - pciutils
+  - dmidecode
+  - ethtool
+  - cron
+  - tar
+  - unzip
+
+zabbix_latest_list:
+  - zabbix-agent2
+  - smartmontools
+
+ZABBIX_SPSMSK_SMARTCTL: /usr/sbin/smartctl
+ZABBIX_SPSMSK_SMARTS_SCRIPT: /etc/zabbix/scripts/alldiskssmart.py
+ZABBIX_SPSMSK_SGSCAN_DISCOVERY: /usr/bin/sg_scan
+ZABBIX_SPSMSK_ARCCONF: /etc/zabbix/diskutils/adaptec/arcconf[34].[0-9][0-9] getconfig 1, /etc/zabbix/diskutils/adaptec/arcconf[34].[0-9][0-9] getconfig [0-9] AL, /etc/zabbix/diskutils/adaptec/arcconf[34].[0-9][0-9] LIST, /etc/zabbix/diskutils/adaptec/arcconf[34].[0-9][0-9] getconfig [0-9] PD, /etc/zabbix/diskutils/adaptec/arcconf[34].[0-9][0-9] getsmartstats [0-9], /etc/zabbix/diskutils/adaptec/arcconf LIST, /etc/zabbix/diskutils/adaptec/arcconf getconfig 1, /etc/zabbix/diskutils/adaptec/arcconf getconfig [0-9] AL, /etc/zabbix/diskutils/adaptec/arcconf getconfig [0-9] PD, /etc/zabbix/diskutils/adaptec/arcconf getsmartstats [0-9]
+ZABBIX_SPSMSK_DISCOVERY: /etc/zabbix/scripts/discovery.py
+ZABBIX_SPSMSK_LSI_STORCLI: /etc/zabbix/diskutils/avago/storcli64 /call show all j, /etc/zabbix/diskutils/avago/storcli64 /call/vall show all j, /etc/zabbix/diskutils/avago/storcli64 /call/eall/sall show all j, /etc/zabbix/diskutils/avago/storcli64 /call/sall show all j, /etc/zabbix/diskutils/avago/storcli64 /c?/bbu show all j, /etc/zabbix/diskutils/avago/storcli64 /c?/cv show all j, /etc/zabbix/diskutils/avago/storcli64 /call/cv show all j, /etc/zabbix/diskutils/avago/storcli64 /c[0-9]*/e[0-9]*/s[0-9]* show smart j, /etc/zabbix/diskutils/avago/storcli64 /c[0-9]*/e[0-9]* show smart j, /etc/zabbix/diskutils/avago/storcli64 /s[0-9]* show smart j, /etc/zabbix/diskutils/avago/storcli64 /call/bbu show all j
+ZABBIX_SPSMSK_LSI_PERCCLI: /etc/zabbix/diskutils/avago/perccli64 /call show all j, /etc/zabbix/diskutils/avago/perccli64 /call/vall show all j, /etc/zabbix/diskutils/avago/perccli64 /call/eall/sall show all j, /etc/zabbix/diskutils/avago/perccli64 /call/sall show all j, /etc/zabbix/diskutils/avago/perccli64 /c?/bbu show all j, /etc/zabbix/diskutils/avago/perccli64 /c?/cv show all j, /etc/zabbix/diskutils/avago/perccli64 /call/cv show all j, /etc/zabbix/diskutils/avago/perccli64 /c[0-9]*/e[0-9]*/s[0-9]* show smart j, /etc/zabbix/diskutils/avago/perccli64 /c[0-9]*/e[0-9]* show smart j, /etc/zabbix/diskutils/avago/perccli64 /s[0-9]* show smart j, /etc/zabbix/diskutils/avago/perccli64 /call/bbu show all j
+ZABBIX_SPSMSK_MDADM: /etc/zabbix/scripts/mdadmmon.py, /sbin/mdadm --detail --scan
+ZABBIX_SPSMSK_DMIDECODE: /sbin/dmidecode -s system-uuid
+ZABBIX_SPSMSK_LSPCI: /usr/sbin/lspci, /sbin/lspci
+ZABBIX_SPSMSK_LSBLK: /usr/sbin/lsblk /sbin/lsblk, /bin/lsblk
+ZABBIX_SPSMSK_LLDPCTL: /usr/sbin/lldpctl -f json, /sbin/lldpctl -f json
+ZABBIX_SPSMSK_IPADDR: /usr/sbin/ip -d link, /sbin/ip -d link
+ZABBIX_SPSMSK_RESTARTSERVICE2: /usr/bin/systemctl restart zabbix-agent2
+ZABBIX_SPSMSK_ETHTOOL: /usr/sbin/ethtool -m [a-zA-Z0-9_-]*, /usr/sbin/ethtool -S [a-zA-Z0-9_-]*, /sbin/ethtool -m [a-zA-Z0-9_-]*, /sbin/ethtool -S [a-zA-Z0-9_-]*
+ZABBIX_SPSMSK_NEWNETMON: /etc/zabbix/scripts/newnet.py
+ZABBIX_SPSMSK_WHICH: /usr/bin/which

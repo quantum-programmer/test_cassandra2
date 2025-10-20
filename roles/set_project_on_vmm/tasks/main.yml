@@ -1,0 +1,4 @@
+---
+- name: "[ INCLUDE ] If this host is a virtual machine"
+  ansible.builtin.include_tasks: set_project.yml
+  when: hostvars[inventory_hostname]['ansible_virtualization_role'] == 'guest'

@@ -1,0 +1,17 @@
+- git: git@git.skbkontur.ru:DBaaS/ansible-dbaas/playbooks/cassandra.git
+  version: master
+  files:
+    - src: "group_vars/all/common*.yml"
+      dst: ./group_vars/all/
+    - src: group_vars/*.yml
+      dst: ./group_vars/
+    - src: "*.yml"
+      dst: ./
+    - src: ansible.cfg
+      dst: ./ansible.cfg
+    - src: gitignore_deploy
+      dst: ./.gitignore
+    - src: .editorconfig
+      dst: ./.editorconfig
+    - src: decode_secret
+      dst: ./decode_secret

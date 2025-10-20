@@ -1,0 +1,13 @@
+---
+- name: copy libs to cassandra host
+  ansible.builtin.copy:
+    src: "{{ item }}"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/lib/"
+    owner: root
+    group: root
+    mode: '0644'
+  loop:
+    - cassandra-lucene-custom-analyzers.jar
+    - cassandra-lucene-index-plugin-3.11.1.1-RC1-SNAPSHOT.jar
+    - commons-compiler-2.6.1.jar
+    - janino-2.6.1.jar

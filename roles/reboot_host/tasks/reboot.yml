@@ -1,0 +1,57 @@
+- name: Send a pre reboot annotation
+  uri:
+    method: POST
+    status_code: 201
+    url: "{{ graphite_annotations_uri }}"
+    body_format: json
+    body: {"desc": "Сервер {{ ansible_hostname }} будет перезапущен
+
+    Рестарт запустил(а) {{ reboot_host_triggered_by }}", "tags": "DBaaS, {{ ansible_hostname }}, stop, reboot, {{ cassandra_cluster_monitoring_alias | default() }} {{ elasticsearch_cluster_monitoring_alias | default() }}"}
+  failed_when: false
+  delegate_to: localhost
+
+- name: Reboot server
+  command: /sbin/shutdown -r +1
+  async: 0
+  poll: 0
+  ignore_errors: true
+  changed_when: false
+
+- name: Waiting for server reboot
+  wait_for:
+    host: "{{ current_hostname }}"
+    port: 22
+    state: stopped
+    timeout: 500
+    connect_timeout: 2
+    sleep: 2
+  delegate_to: localhost
+
+- name: Waiting for server to come back
+  wait_for:
+    host: "{{ current_hostname }}"
+    port: 22
+    state: started
+    timeout: 900
+    connect_timeout: 2
+    sleep: 2
+    search_regex: SSH
+  delegate_to: localhost
+
+- name: Waiting for system start
+  wait_for:
+    host: "{{ current_hostname }}"
+    timeout: 60
+  delegate_to: localhost
+
+- name: Send a post reboot annotation
+  uri:
+    method: POST
+    status_code: 201
+    url: "{{ graphite_annotations_uri }}"
+    body_format: json
+    body: {"desc": "Сервер {{ ansible_hostname }} стартовал
+
+    Рестарт запускал(а) {{ reboot_host_triggered_by }}", "tags": "DBaaS, {{ ansible_hostname }}, start, reboot, {{ cassandra_cluster_monitoring_alias | default() }} {{ elasticsearch_cluster_monitoring_alias | default() }}"}
+  failed_when: false
+  delegate_to: localhost

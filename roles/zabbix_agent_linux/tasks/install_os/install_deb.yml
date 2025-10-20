@@ -1,0 +1,42 @@
+---
+- name: "Install zabbix-agent and required software for {{ ansible_distribution }}"
+  apt:
+    name: "{{ zabbix_deb_package_list }}"
+    state: present
+    update_cache: yes
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "Install latest software for {{ ansible_distribution }}"
+  apt:
+    name: "{{ zabbix_latest_list }}"
+    state: latest
+    update_cache: no
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: Download and unzip required additional utils
+  unarchive:
+    src: "{{ zabbix_osutils_url }}"
+    dest: "/sbin"
+    remote_src: yes
+    owner: root
+    mode: 0655
+  when: ansible_distribution_release|lower == "focal" or  ansible_distribution_release|lower == "jammy" or ansible_distribution|lower == "debian"
+
+- name: "Create symlink for lspci"
+  file:
+    src: /usr/bin/lspci
+    dest: /usr/sbin/lspci
+    state: link
+  when: ansible_distribution_major_version|lower == "20" or ansible_distribution_major_version|lower == "22" or ansible_distribution_major_version|lower == "24" or ansible_distribution|lower == "debian"
+
+- name: "Add zabbix user to adm group for reading system logs"
+  ansible.builtin.user:
+    name: zabbix
+    groups: adm
+    append: yes
+
+- name: "Add zabbix user to systemcd-journal group for reading logs from journalctl"
+  ansible.builtin.user:
+    name: zabbix
+    groups: systemd-journal
+    append: yes

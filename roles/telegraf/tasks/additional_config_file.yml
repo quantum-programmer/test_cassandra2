@@ -1,0 +1,12 @@
+
+- name: "[ All ] Copy config additional files {{ _telegraf_additional_config_files_item.name }}"
+  vars:
+    telegraf_plugins_extra: "{{ _telegraf_additional_config_files_item.config }}"
+  template:
+    src: "telegraf_plugins_extra.conf.j2"
+    dest: "/etc/telegraf/telegraf.d/{{ _telegraf_additional_config_files_item.name }}.conf"
+  no_log: true
+  when:
+    - _telegraf_additional_config_files_item.config is defined
+    - _telegraf_additional_config_files_item.config
+  notify: restart telegraf

@@ -1,0 +1,24 @@
+---
+# Nexus
+- name: Add Nexus repository for {{ ansible_distribution|lower }}{{ ansible_distribution_major_version }}
+  ansible.builtin.yum_repository:
+    name: kontur-nexus
+    description: SKBKontur Nexus CentOS repo
+    baseurl: https://nexus.kontur.host/repository/kontur-yum/centos/{{ ansible_distribution_major_version }}/os/x86_64/
+    gpgcheck: "{{ repo_gpgcheck_nexus }}"
+    gpgkey: https://nexus.kontur.host/repository/kontur-raw-keys/SKBKontur/SKBKonturkey
+    priority: '{{ repo_kontur_nexus_priority | default("1") }}'
+  tags:
+    - nexus
+
+# repo
+- name: Add Repo repository for {{ ansible_distribution|lower }}{{ ansible_distribution_major_version }}
+  ansible.builtin.yum_repository:
+    name: kontur-repo
+    description: SKBKontur CentOS repo
+    baseurl: https://repo.skbkontur.ru/pkg/CentOS/$releasever/x86_64
+    gpgcheck: "{{ repo_gpgcheck_repo }}"
+    gpgkey: https://repo.skbkontur.ru/pkg/CentOS/RPM-GPG-KEY
+    priority: '{{ repo_kontur_repo_priority | default("2") }}'
+  tags:
+    - repo

@@ -1,0 +1,1 @@
+exec java -jar /usr/share/cassandra{{ cassandra_relocatable_suffix }}/lib/sjk-plus-0.4.0.jar "$@" -s {{ cassandra_listen_address }}:{{ cassandra_jmx_port }}

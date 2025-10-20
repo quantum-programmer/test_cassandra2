@@ -1,0 +1,5 @@
+dependencies:
+  - role: java
+    when: java_installed is not defined or not java_installed
+  - role: git
+    when: git_installed is not defined or not git_installed

@@ -1,0 +1,62 @@
+---
+dependency:
+  name: shell
+  command: molecule/common/lint.sh
+  enabled: true
+driver:
+  name: docker
+platforms:
+  - name: ${MOLECULE_DISTRO:-centos7}-repo
+    image: registry.kontur.host/exploitation-public/molecule/ansible-${MOLECULE_DISTRO:-centos7}:latest
+    command: ""
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    privileged: true
+    pre_build_image: true
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_STDOUT_CALLBACK: yaml
+  config_options:
+    defaults:
+      check_mode_markers: true
+    diff:
+      always: true
+  playbooks:
+    converge: playbook.yml
+    prepare: ../common/prepare-delete.yml
+verifier:
+  name: testinfra
+  enabled: True
+  options:
+    s: true
+scenario:
+  name: delete
+  destroy_sequence:
+    - destroy
+  verify_sequence:
+    - verify
+  create_sequence:
+    - create
+    - prepare
+  check_sequence:
+    - destroy
+    - create
+    - check
+    - destroy
+  converge_sequence:
+    - dependency
+    - create
+    - converge
+  test_sequence:
+    - dependency
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - check
+    - converge
+    - idempotence
+    - verify
+    - destroy

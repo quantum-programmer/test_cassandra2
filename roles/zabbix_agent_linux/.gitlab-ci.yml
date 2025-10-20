@@ -1,0 +1,12 @@
+---
+include:
+  - project: 'ansible/molecule/gitlab-ci-templates'
+    file: 'base/.gitlab-ci.yml'
+variables:
+  TEST_CENTOS7: "true"
+  TEST_CENTOS8: "true"
+  TEST_UBUNTU2004: "true"
+  TEST_UBUNTU2204: "true"
+  TEST_UBUNTU2404: "true"
+  TEST_DEBIAN10: "true"
+  TEST_DEBIAN11: "true"

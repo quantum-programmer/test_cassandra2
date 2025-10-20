@@ -1,0 +1,149 @@
+# Пример инвентори файла
+# [xlt]
+# dd-cp-tmp42.sys-msk.kontur-extern.ru hostname=dd-cp-blob88
+# dd-cp-tmp43.sys-msk.kontur-extern.ru hostname=dd-cp-blob87
+#
+# [xlt:vars]
+# cassandra_relocatable_suffix="_reliable"
+# cassandra_cluster_short_name="_rel"
+# force_clean_disk=false
+# mount_path="/cassandra{{ cassandra_relocatable_suffix }}/data"
+# pv_disk="/dev/sdb,/dev/sdc"
+# vg_name="cassandra{{ cassandra_cluster_short_name }}"
+# lv_name="data"
+# lv_opts="-i 2"
+# fs_label="cas{{ cassandra_cluster_short_name }}"
+
+- name: Разметка дисков и настройка точек монтирования
+  hosts: db
+  become: true
+  tasks:
+    - name: Установлен lvm2
+      ansible.builtin.package:
+        name: lvm2
+        state: present
+      tags:
+        - lvm
+
+    - name: Создана директория точки монтирования
+      ansible.builtin.file:
+        state: directory
+        path: "{{ mount_path }}"
+        mode: "0755"
+      tags:
+        - mount
+
+    - name: Выполнен lsblk
+      ansible.builtin.command: lsblk
+      register: lsblk_list
+      changed_when: false
+      check_mode: false
+      tags:
+        - lvm
+
+    - name: Вывод lsblk
+      ansible.builtin.debug:
+        msg: "{{ lsblk_list.stdout.split('\n') }}"
+      tags:
+        - lvm
+
+    - name: Список PV
+      ansible.builtin.debug:
+        msg: "{{ pv_disk.split(',') }}"
+      tags:
+        - lvm
+
+    - name: Затёрта разметка на дисках, которые будут PV
+      ansible.builtin.command: "dd if=/dev/zero of={{ item }} bs=4096 count=4096"
+      with_items: "{{ pv_disk.split(',') }}"
+      when: force_clean_disk
+      changed_when: false
+      tags:
+        - lvm
+
+    - name: Создана VG
+      community.general.lvg:
+        vg: "{{ vg_name }}"
+        pvs: "{{ pv_disk }}"
+        state: present
+      tags:
+        - lvm
+
+    - name: Создан LV
+      community.general.lvol:
+        vg: "{{ vg_name }}"
+        lv: "{{ lv_name }}"
+        opts: "{{ lv_opts | default(omit) }}"
+        size: 100%FREE
+        state: present
+      tags:
+        - lvm
+
+    - name: Отформатирован том
+      community.general.filesystem:
+        fstype: xfs
+        dev: "/dev/{{ vg_name }}/{{ lv_name }}"
+        opts: "-L {{ fs_label }}"
+      tags:
+        - lvm
+
+    - name: Получены UUID томов
+      ansible.builtin.command: "lsblk -no UUID /dev/{{ vg_name }}/{{ lv_name }}"
+      changed_when: false
+      register: lvm_uuid
+      check_mode: false
+      tags:
+        - mount_disk
+
+    - name: Вывод UUID
+      ansible.builtin.debug:
+        msg: "{{ lvm_uuid.stdout }}"
+      tags:
+        - mount_disk
+
+    - name: Настроены точки монтирования
+      ansible.posix.mount:
+        path: "{{ mount_path }}"
+        src: UUID={{ lvm_uuid.stdout }}
+        fstype: xfs
+        state: mounted
+      tags:
+        - mount_disk
+
+    - name: Выполнен `df -h`
+      ansible.builtin.command: "df -h"
+      changed_when: false
+      register: output
+      check_mode: false
+      tags:
+        - mount_disk
+
+    - name: Вывод `df -h`
+      ansible.builtin.debug:
+        msg: "{{ output.stdout.split('\n') }}"
+      tags:
+        - mount_disk
+
+    - name: Переименован хост
+      ansible.builtin.lineinfile:
+        path: /etc/hostname
+        regexp: "{{ inventory_hostname_short }}"
+        line: "{{ hostname }}"
+        owner: root
+        group: root
+        mode: "0644"
+      when:
+        - hostname is defined
+      tags:
+        - rename
+
+    - name: Перезагружен хост
+      ansible.builtin.command: /sbin/shutdown -r +1
+      async: 0
+      poll: 0
+      failed_when: false
+      changed_when: false
+      when:
+        - hostname is defined
+      tags:
+        - rename

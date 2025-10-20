@@ -1,0 +1,25 @@
+---
+- name: Path for jmxterm is created
+  file:
+    state: directory
+    dest: /opt/jmxterm
+    owner: root
+    group: root
+    mode: 0755
+
+- name: jmxterm is downloaded from Nexus
+  uri:
+    url: https://nexus.kontur.host/repository/kontur-raw/DBaaS/jmxterm-1.0.2-uber.jar
+    dest: /opt/jmxterm/jmxterm-1.0.2-uber.jar
+    creates: /opt/jmxterm/jmxterm-1.0.2-uber.jar
+    mode: 0644
+    owner: root
+    group: root
+
+- name: Alias for jmxterm exists
+  template:
+    src: jmxterm.j2
+    dest: /usr/bin/jmxterm{{ cassandra_relocatable_suffix }}
+    mode: 0755
+    owner: root
+    group: root

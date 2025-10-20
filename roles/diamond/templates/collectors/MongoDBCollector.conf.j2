@@ -1,0 +1,10 @@
+enabled = {{ diamond_mongodb_enabled }}
+host = localhost:{{ diamond_mongodb_port }}
+path_prefix = {{ diamond_metrics_prefix }}.mongodb
+databases = {{ diamond_mongodb_databases }}
+ignore_collections = {{ diamond_mongodb_ignore_collections }}
+translate_collections = True
+{% if mongodb_security_authorization is defined and mongodb_security_authorization == 'enabled' %}
+user = diamond
+passwd = {{ mongodb_diamond_password }}
+{% endif %}

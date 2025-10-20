@@ -1,0 +1,4 @@
+- name: diamond restarted
+  service:
+    name: diamond
+    state: restarted

@@ -1,0 +1,6 @@
+include:
+  - project: ansible/molecule/gitlab-ci-templates
+    file: base/.gitlab-ci.yml
+
+variables:
+  TEST_CENTOS7: "false"

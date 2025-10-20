@@ -1,0 +1,42 @@
+### https://yamllint.readthedocs.io/en/stable/index.html
+### https://yamllint.readthedocs.io/en/stable/configuration.html
+
+extends: default
+
+### https://yamllint.readthedocs.io/en/stable/rules.html
+### Полное описание каждого правила
+
+ignore: |
+  .yamllint.yml
+  .ansible-lint.yml
+rules:
+  braces:
+    max-spaces-inside: 1
+    level: error
+  brackets:
+    max-spaces-inside: 1
+    level: error
+  colons:
+    max-spaces-after: -1
+    level: error
+  commas:
+    max-spaces-after: -1
+    level: error
+  comments: disable
+  comments-indentation: disable
+  document-start: disable
+  empty-lines:
+    max: 3
+    level: error
+  hyphens:
+    max-spaces-after: 1
+    level: error
+  indentation:
+    spaces: 2
+    level: error
+  key-duplicates: enable
+  line-length: disable
+  new-line-at-end-of-file: disable
+  new-lines: disable
+  trailing-spaces: disable
+  truthy: disable

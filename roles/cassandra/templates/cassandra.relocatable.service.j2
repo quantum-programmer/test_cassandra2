@@ -1,0 +1,36 @@
+[Unit]
+Description=cassandra{{ cassandra_relocatable_suffix }} (relocatable installation)
+After=network.target
+
+[Service]
+User=cassandra
+Group=cassandra
+{% if cassandra_autorestart|bool == true -%}
+Restart=always
+RestartSec={{ cassandra_autorestart_timeout }}
+{% endif -%}
+ExecStartPre={{ cassandra_annotation_script_path }}/{{ cassandra_annotation_script_name }} start
+ExecStopPost={{ cassandra_annotation_script_path }}/{{ cassandra_annotation_script_name }} stop
+PIDFile=/var/run/cassandra{{ cassandra_relocatable_suffix }}/cassandra.pid
+ExecStart=/usr/share/cassandra{{ cassandra_relocatable_suffix }}/bin/cassandra -f -p /var/run/cassandra{{ cassandra_relocatable_suffix }}/cassandra.pid
+StandardOutput=journal
+StandardError=journal
+{% if java_vendor == "openjdk" -%}
+{% if java_version == 8 -%}
+Environment="JAVA_HOME=/usr/lib/jvm/jre-1.{{ java_version }}.0-openjdk" "JAVA=$JAVA_HOME/bin/java"
+{% else -%}
+Environment="JAVA_HOME=/usr/lib/jvm/jre-{{ java_version }}-openjdk" "JAVA=$JAVA_HOME/bin/java"
+{% endif -%}
+{% elif java_vendor == "liberica" -%}
+Environment="JAVA_HOME=/usr/lib/jvm/bellsoft-java{{ java_version }}-full.x86_64" "JAVA=$JAVA_HOME/bin/java"
+{% else -%}
+Environment="JAVA_HOME=/usr/java/default" "JAVA=$JAVA_HOME/bin/java"
+{% endif -%}
+LimitMEMLOCK=infinity
+LimitNOFILE=100000
+LimitNPROC=32768
+LimitAS=infinity
+SuccessExitStatus=0 143
+
+[Install]
+WantedBy=multi-user.target

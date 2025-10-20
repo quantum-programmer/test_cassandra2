@@ -1,0 +1,59 @@
+- name: disable logstash repository
+  file:
+    path: /etc/yum.repos.d/logstash.repo
+    state: absent
+
+- name: be sure logstash is installed
+  yum:
+    name: "{{ logstash_package_name }}"
+    state: present
+    allow_downgrade: True
+
+- include: plugins.yml
+  when:
+    - not ansible_check_mode
+    - logstash_enable_plugins
+
+- name: set JVM options
+  template:
+    src: jvm.options.j2
+    dest: /etc/logstash/jvm.options
+    mode: 0644
+  notify: restart logstash
+
+- name: set startup options
+  template:
+    src: startup.options.j2
+    dest: /etc/logstash/startup.options
+    mode: 0644
+  notify:
+    - rebuild startup script
+    - restart logstash
+
+##This is a plugin for Logstash.
+##Use it when you need to monitor a large log file
+##that is being written to
+- include: logstash-input-http-file.yml
+  when: logstash_enable_kontur_plugins
+
+##enable hercules plugin for sentry
+- include: hercules.yml
+  when: logstash_enable_hercules
+
+##enable monitor log file
+- include: config.yml
+  when: logstash_enable_log_from_file
+
+- include: set_syslog_permissions.yml
+  when: logstash_syslog_collect
+##log4j fix
+- include: log4j-fix.yml
+
+- include: logstach_exclude_from_rsyslog.yml
+  when: logstach_exclude_from_rsyslog
+
+- name: ensure logstash is started and enabled on boot
+  service:
+    name: logstash
+    state: started
+    enabled: true

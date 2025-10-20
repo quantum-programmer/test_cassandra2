@@ -1,0 +1,23 @@
+- name: checkout logstash-input-http_file
+  git:
+    repo: https://github.com/skbkontur/logstash-input-http_file.git
+    dest: "{{ ansible_state_path }}/logstash-input-http_file"
+    accept_hostkey: yes
+    version: master
+  register: logstash_input_http_file
+
+- name: find logstash-input-http_file
+  shell: set -o pipefail && /usr/share/logstash/bin/logstash-plugin list | grep logstash-input-http_file | wc -l
+  changed_when: false
+  register: find_logstash_input_http_file
+
+- name: uninstall old logstash-input-http_file
+  shell: set -o pipefail && /usr/share/logstash/bin/logstash-plugin uninstall logstash-input-http_file
+  changed_when: false
+  ignore_errors: yes
+  when: logstash_input_http_file.changed
+
+- name: install new logstash-http_file
+  shell: set -o pipefail && /usr/share/logstash/bin/logstash-plugin install $(ls -d {{ ansible_state_path }}/logstash-input-http_file/*.gem | tail -n 1 )
+  changed_when: false
+  when: logstash_input_http_file.changed or find_logstash_input_http_file.stdout == "0"

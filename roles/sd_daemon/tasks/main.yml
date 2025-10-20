@@ -1,0 +1,8 @@
+---
+- include: install.yml
+  when: sd_daemon_install|bool
+
+- include: delete.yml
+  when: sd_daemon_delete|bool
+
+- include: complete.yml

@@ -1,0 +1,281 @@
+triggers_gitlab_url: "https://git.skbkontur.ru/DBaaS/Cassandra/market-cassandra/blob/master/triggers.yml"
+trigger_watermark: "*This trigger is [manipulated by ansible]({{ triggers_gitlab_url }})*"
+trigger_cassandra_universal_dashboard_url: "https://grafana.skbkontur.ru/d/HVhUHZgZk/DBaaS-cassandra-universal?var-Project={{ project_name }}&var-Environment={{ environment_type }}&var-Cluster={{ cassandra_cluster_monitoring_alias }}"
+trigger_cassandra_universal_dashboard_link: "[Общий дашборд]({{ trigger_cassandra_universal_dashboard_url }})"
+mute_start_hour: 9
+mute_start_minute: 0
+mute_end_hour: 23
+mute_end_minute: 0
+trigger_timezone_offset: -300
+
+moira_triggers:
+# Недоступность нод. Адаптировано под 4.1
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}DownEndpointCount'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Количество недоступных нод'
+    targets:
+      - 'groupByNode(movingAverage(DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.*.*DownEndpointCount.DownEndpointCount, "2min"), 4, "maxSeries")'
+    warn_value: 1
+    error_value: 2
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "🔥 Каждая нода сообщает, сколько по ее мнению других нод в кластере упало.\n
+           Мы берем максимальное значение для каждого кластера и следим, чтобы оно было = 0.\n
+           Может срабатывать, если на ноде длинный gc.\n
+           Может срабатывать, если сломался диск или сервер.\n\n
+           - Смотри `nodetool status -r`.\n
+           - Смотри [график Nodes Down]({{ trigger_cassandra_universal_dashboard_url }}&viewPanel=185)\n
+           - Смотри [график GC]({{ trigger_cassandra_universal_dashboard_url }}&viewPanel=128)\n\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: "{{ 'absent' if (cassandra_node_count | int < 2) else 'present' }}"
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'critical'
+      - 'NodeDown'
+
+# Недоступность чтения или записи данных кластера. Адаптировано под 4.1
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}ClientRequestUnavailables'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Недоступность чтения/записи'
+    targets:
+      - 'groupByNode(scale(DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.*.*ClientRequest.{Read,Write}.Unavailables.OneMinuteRate, 10), 7, "max")'
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    error_value: 1
+    trigger_type: rising
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "❌ Чтение и/или запись в кластере недоступны.\n
+           Может случиться, если часть кластера недоступна.\n
+           Или может случиться, когда неправильно настроен фактор репликации в кейспейсе и нода недоступна/тупит. \n
+           В первую очередь смотрим на состояние кластера, если кольцо в UN, то смотрим на настройки КС-ов. \n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: present
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'client'
+      - 'critical'
+      - 'Unavailability'
+
+# Летенси
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}ClientRequestReadLatency'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Задержки чтения'
+    targets:
+      - "groupByNode(movingAverage(DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.*.ClientRequest.Read.Latency.99thPercentile, '10min'), 4, 'max')"
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    error_value: 800000
+    trigger_type: rising
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "📖 99 процентиль времени чтения из кластера за 10 минут.\n
+           Если сработал триггер, то какая то нода начала тупить на чтение, пора смотреть что с ней происходит на графиках и в логах.\n\n
+           - Смотри [график Client Read Latency by Node]({{ trigger_cassandra_universal_dashboard_url }}&viewPanel=71), чтобы найти тупящую ноду.\n
+           - Смотри [график Internal TreadPools ActiveTasks]({{ trigger_cassandra_universal_dashboard_url }}&viewPanel=74) по тупящей ноде.\n\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: "{{ 'absent' if (environment_type != 'Production') else 'present' }}"
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'client'
+      - 'critical'
+      - 'ReadLatency'
+
+# Могилы
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}TombstoneScannedHistogramAggregated'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Количество могил на одно чтение'
+    targets:
+      - 'exclude(groupByNodes(DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.MAX*.ColumnFamily.*.*.TombstoneScannedHistogramAggregated.99thPercentile, "max", 7, 8), "system")'
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    warn_value: "{{ ( cassandra_tombstone_failure_threshold | default(100000) ) | int / 100 * 80 | int }}"
+    error_value: "{{ cassandra_tombstone_failure_threshold | default(100000) }}"
+    ttl: 600
+    ttl_state: "DEL"
+    mute_new_metrics: true
+    desc: "🪦 99 процентиль количества томбстоунов, приходящихся на одно чтение.\n
+           Кассандра заблокирует все запросы, для которых будет превышен лимит в {{ cassandra_tombstone_failure_threshold | default(100000) }} могил на одно чтение.\n\n
+           - Исправить запрос.\n
+           - Удалить могилы.\n\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: "{{ 'absent' if (environment_type != 'Production') else 'present' }}"
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ project_name }}'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'client'
+      - 'critical'
+      - 'Tombstones'
+
+# GC. Адаптировано под 4.1
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}GCStopTheWorld'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Длительность STW'
+    targets:
+      - 'aliasByNode(transformNull(movingAverage(DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.*.GC.StopTheWorld.{sum,duration}, "5min"), 0), 5)'
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    error_value: 5000000
+    trigger_type: rising
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "🗑️ Агрегированное за 5 минут количество `gc.StopTheWorld` — время, которое приложение было полностью остановлено, пока работает сборка мусора.\n
+           Если время `gc.StopTheWorld` выросло, стоит проверить, в порядке ли кластер.\n
+           Метрики в микросекундах.\n\n
+           - Смотри [график GC StopTheWorlds]({{ trigger_cassandra_universal_dashboard_url }}&viewPanel=128).\n\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: "{{ 'absent' if (environment_type != 'Production') else 'present' }}"
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'critical'
+      - 'GC'
+
+# Очередь на компакшен
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}CompactionPendingTasksByTableName'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Очередь на компакшен'
+    targets:
+      - 'aliasByNode(movingAverage(exclude(DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.*.*Compaction.PendingTasksByTableName.Value.*.*, "system"), "30min"), 5, 9, 10)'
+    warn_value: 40
+    error_value: 50
+    ttl: 600
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "🧩 Следим за количеством компакшнов висящих в ожидании для каждой таблицы.\n
+           Если их становится слишком много, это может свидетельствовать о высокой нагрузке на сервер.\n\n
+           - Возможно, компакшен был выключен.\n
+           - Возможно, нода только забутстрапилась и начала активно компактить скачанные данные.\n\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: "{{ 'absent' if (environment_type != 'Production') else 'present' }}"
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'normal'
+      - 'Compaction'
+
+# Количество сстейблов в таблицах. Адаптировано под 4.1
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}LiveSSTableCount'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Количество SSTables'
+    targets:
+      - 'aliasByNode(exclude(DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.*.{cassandra_Table,ColumnFamily}.*.*.LiveSSTableCount.Value, "system"), 5, 7, 8)'
+    warn_value: 1300
+    error_value: 2000
+    ttl: 600
+    ttl_state: "DEL"
+    mute_new_metrics: true
+    desc: "📈 Следим за количеством SSTables для каждой таблицы.\n
+           Если их становится слишком много, кассандра начинает плохо работать и не сможет запуститься после остановки.\n
+           Такое может случиться, если:\n\n
+           - выключен автокомпакшен ⇒ нужно включить автокомпакшен,\n
+           - стратегия компакшена Leveled и размер сстейбла выбран слишком маленьким ⇒ изменить размер сстейбла.\n\n
+           Лучше не перезапускать ноду, пока метрика не придёт в OK, потому что нода будет стартовать оооочень долго.\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: "{{ 'absent' if (environment_type != 'Production') else 'present' }}"
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'critical'
+      - 'SSTablesCount'
+
+# Доступная память на хосте. Адаптировано под 4.1
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}MemoryUsage'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Утилизация оперативной памяти'
+    targets:
+      - aliasByNode(movingMedian(DB.{{ project_name }}.{{ environment_type }}.System.{{ '{' }}{{ groups['db']|join(',') }}{{ '}' }}.mem*.{used_percent,MemUsedPercentage}, 7), 4)
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    expression: "t1 > 98 ? ERROR : ((t1 > 95 || (PREV_STATE == WARN && t1 > 92)) ? WARN : OK)"
+    ttl: 600
+    ttl_state: "DEL"
+    mute_new_metrics: true
+    desc: "🛠️ Используемое количество памяти на сервере. Если подходит к критическому максимуму, есть большой риск, что случится OOM.\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: "{{ 'absent' if ( ansible_virtualization_role == 'guest' or environment_type != 'Production' ) else 'present' }}"
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'critical'
+      - 'Memory'
+
+# Утилизация сети
+  - id: '{{ project_name }}{{ environment_type }}{{ cassandra_cluster_monitoring_alias }}NetworkUtilization'
+    name: '{{ project_name }} {{ environment_type }} {{ cassandra_cluster_monitoring_alias }} Утилизация сети'
+    targets:
+      - aliasByNode(nPercentile(groupByNodes(DB.{{ project_name }}.{{ environment_type }}.System.{{ '{' }}{{ groups['db']|join(',') }}{{ '}' }}.network.*.*x_bit, 'sum', 4, 7), 95), 0, 1)
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    warn_value: "{{ '4000000000' if ( ansible_virtualization_role == 'guest' ) else ( trigger_nic_max_rate | default(1000000000) ) / 100 * 75 }}"
+    error_value: "{{ '5000000000' if ( ansible_virtualization_role == 'guest' ) else ( trigger_nic_max_rate | default(1000000000) ) / 100 * 90 }}"
+    ttl: 1800
+    ttl_state: "DEL"
+    mute_new_metrics: true
+    desc: "🔌 Высокая утилизация сетевых интерфейсов.\n
+           Нужно найти источник повышенной нагрузки.\n
+           {{ trigger_cassandra_universal_dashboard_link }}\n\n
+           {{ trigger_watermark }}"
+    state: present
+    tags:
+      - 'dbaas'
+      - 'Cassandra'
+      - '{{ trigger_project_tag | default(project_name) }}'
+      - '{{ environment_type }}'
+      - '{{ cassandra_cluster_monitoring_alias }}'
+      - 'cassandra_duty'
+      - 'critical'
+      - 'Network'

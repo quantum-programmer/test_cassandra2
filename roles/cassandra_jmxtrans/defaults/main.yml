@@ -1,0 +1,14 @@
+---
+jmxtrans_graphite_relay_host: "graphite-relay.skbkontur.ru"
+jmxtrans_graphite_relay_port: "2003"
+
+# THESE VARIABLES MUST BE DECLARED
+#jmxtrans_cassandra_clusters:
+#  - cluster_name: "TestCluster"
+#    jmx_port: "7199"
+#    enable_jmxtrans: true
+#    cassandra_version: "3.X"
+#    hosts: "{{ groups['testing_db'] }}"
+#    jmx_username: ""
+#    jmx_password: ""
+#    graphite_prefix: DB.{{ project_name }}.{{ environment_type }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}

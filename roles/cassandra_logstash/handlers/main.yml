@@ -1,0 +1,12 @@
+- name: restart logstash
+  service:
+    name: logstash
+    state: restarted
+
+- name: rebuild startup script
+  command: /usr/share/logstash/bin/system-install
+
+- name: restart rsyslog
+  systemd:
+    name: rsyslog
+    state: restarted

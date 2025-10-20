@@ -1,0 +1,9 @@
+/.idea/
+/.vscode/
+galaxy_roles/
+*.retry
+/vault_pass
+/ssh_key
+tests/result.txt
+jup.py
+/test/

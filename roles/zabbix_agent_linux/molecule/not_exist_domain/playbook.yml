@@ -1,0 +1,10 @@
+---
+- name: Converge
+  hosts: all
+  pre_tasks:
+    - name: test
+      set_fact:
+        ansible_virtualization_role: 'host'
+        ansible_domain: 'nonexistdomain.kontur.ru'
+  roles:
+    - role: zabbix_agent_linux

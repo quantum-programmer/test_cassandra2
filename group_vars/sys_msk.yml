@@ -1,0 +1,14 @@
+# здесь определяются параметры общие для всей прощадки хостинга PROD
+vm_api_url: https://vms.kontur.host/
+vm_ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCv+zK2Ec+pOkqpDgZYDD06QR6gjWVDEWdR1tyEaOs7lXDzwgZn8WoaUtwUAnFDo0KgB7h03GxJqN3iglmOvBk2JNSkDGV1NCn59dPk1HZ34Pui/W78i+fGbEVR+sSa45pye0jqJAUmwA4Zu5LfejzRHtq96Cy2TEM6Tyjs+LUNKtruiy6FN8lBgh2GPvyT7VmMYdzsXKNvRoVpUo3jOlm8GSL4pY6+t8zNI+bbTXn0J9GdwOjcGE0B1Di3KVx3afXUSDspMKK/Y1hkzo4ysDTpHfQ63R/W6sWpUgQhMxeTnqgiSPu5a3KIfCf5hWlynXRd21ec35zPkXKPMUGb2as/ tc@db-tca-prod01"
+vm_status: started
+domain: sys-msk.kontur-extern.ru
+cassandra_jmx_port_allowed_list:
+  - 10.48.79.0/24    # BST_DBAAS_ADMINS_PROD
+  - 10.64.160.0/24   # DTL_DBAAS_ADMINS_PROD
+  - 10.16.86.0/24    # SD2_DBAAS_ADMINS_PROD
+  - 10.81.85.0/24    # XLT_DBAAS_ADMINS_PROD
+  - 192.168.127.0/24 # SD2-Admin-Svcs
+
+# Restart notification
+cassandra_restart_notifications_on: true

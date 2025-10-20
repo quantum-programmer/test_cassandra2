@@ -1,0 +1,5 @@
+- name: change yum installonly_limit
+  lineinfile:
+    path: /etc/yum.conf
+    regexp: '^installonly_limit'
+    line: "installonly_limit={{ update_host_yum_installonly_limit }}"

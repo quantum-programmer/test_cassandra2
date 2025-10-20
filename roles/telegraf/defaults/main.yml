@@ -1,0 +1,138 @@
+---
+graphite_prefix: 'Trash_Test_Etc'  # ОБЯЗАТЕЛЬНЫЙ префикс проекта в Graphite.
+graphite_prefix_additional: '.telegraf'  # ДОПОЛНИТЕЛЬНЫЙ префикс (для совместимости со старыми плейбуками). В новых следует определять как ''.
+
+telegraf_influxdata_base_url: 'https://repos.influxdata.com'
+telegraf_nexus_base_url: 'https://package-mirrors.kontur.host/repos.influxdata.com'
+telegraf_base_url: "{{ telegraf_nexus_repo | ternary(telegraf_nexus_base_url, telegraf_influxdata_base_url) }}"
+telegraf_apt_keyring_directory: "/etc/apt/trusted.gpg.d"
+telegraf_apt_source_file: "repos_influxdata_com_{{ ansible_distribution | lower }}"
+telegraf_install_version: stable
+telegraf_nexus_repo: False
+
+graphite_relay_host: graphite-relay.skbkontur.ru
+graphite_relay_port: 2003
+
+telegraf_graphite_template: host.measurement.tags.field
+telegraf_graphite_tag_support: false
+
+# Для установки latest версий телеграфа из официального репозитория influxdb сделай:
+# telegraf_infuxe_repo_priority: True
+telegraf_infuxe_repo_priority: False
+#Для установки КОНКРЕТНОЙ версий телеграфа в CentOS из официального репозитория influxdb сделай
+# telegraf_package_name: telegraf-1.21.4-1.x86_64
+telegraf_package_name: telegraf
+# Для установки последней версий телеграфа сделай 'latest'
+telegraf_package_state: present
+
+telegraf_tags: {}
+
+telegraf_collect_interval: 60s
+
+# Rounds collection interval to 'interval'
+# ie, if interval="10s" then always collect on :00, :10, :20, etc.
+telegraf_round_interval: "true"
+
+# Telegraf will send metrics to outputs in batches of at most
+# metric_batch_size metrics.
+# This controls the size of writes that Telegraf sends to output plugins.
+telegraf_metric_batch_size: "1000"
+
+# For failed writes, telegraf will cache metric_buffer_limit metrics for each
+# output, and will flush this buffer on a successful write. Oldest metrics
+# are dropped first when this buffer fills.
+# This buffer only fills when writes fail to output plugin(s).
+telegraf_metric_buffer_limit: "10000"
+
+# Collection jitter is used to jitter the collection by a random amount.
+# Each plugin will sleep for a random time within jitter before collecting.
+# This can be used to avoid many plugins querying things like sysfs at the
+# same time, which can have a measurable effect on the system.
+telegraf_collection_jitter: 10s
+
+# Default flushing interval for all outputs. Maximum flush_interval will be
+# flush_interval + flush_jitter
+telegraf_flush_interval: "{{ telegraf_collect_interval }}"
+
+# Jitter the flush interval by a random amount. This is primarily to avoid
+# large write spikes for users running a large number of telegraf instances.
+# ie, a jitter of 5s and interval 10s means flushes will happen every 10-15s
+telegraf_flush_jitter: 10s
+
+# Run telegraf with debug log messages.
+telegraf_debug: "false"
+# Run telegraf in quiet mode (error log messages only).
+telegraf_quiet: "false"
+# Override default hostname, if empty use os.Hostname()
+telegraf_hostname: "{{ ansible_hostname }}"
+# If set to true, do no set the "host" tag in the telegraf agent.
+telegraf_omit_hostname: "false"
+
+# Directory for additional scripts
+telegraf_additional_scripts_dir: /etc/telegraf/scripts
+# Additional scripts for exec input plugin
+telegraf_additional_scripts:
+  - server_location.py:
+      python_requirements:
+        - requests~=2.26.0
+        - netaddr~=0.8.0
+  - disk_space.py:
+      config: telegraf_disk_space.conf
+      python_requirements:
+        - configparser
+
+telegraf_additional_scripts_diskspace_byte_unit: gigabyte
+telegraf_additional_scripts_diskspace_exclude_filters: ^/boot, ^/home
+telegraf_additional_scripts_diskspace_metric_prefix: disk
+
+telegraf_percpu: false
+
+telegraf_plugins_default:
+  outputs:
+    - graphite:
+        servers: ["{{ graphite_relay_host }}:{{ graphite_relay_port }}"]
+        prefix: "{{ graphite_prefix }}{{ graphite_prefix_additional }}"
+        template: "{{ telegraf_graphite_template }}"
+        graphite_tag_support: "{{ telegraf_graphite_tag_support }}"
+  inputs:
+    - mem
+    - system
+    - cpu:
+        percpu: "{{ telegraf_percpu }}"
+        totalcpu: true
+        fielddrop:
+          - "time_*"
+    - disk:
+        mount_points:
+          - "/"
+        ignore_fs:
+          - tmpfs
+          - devtmpfs
+          - devfs
+          - overlay
+          - aufs
+          - squashfs
+        # tagdrop:
+        #   path:
+        #     - "/boot*"
+    - diskio:
+        skip_serial_number: true
+    - net:
+        interfaces:
+          - "eth0"
+
+# Use this variable for override defaults options.
+# These dictionary will be merged with telegraf_plugins_default in template
+# https://github.com/influxdata/telegraf/blob/master/etc/telegraf.conf
+telegraf_plugins_override: {}
+telegraf_plugins: "{{ telegraf_plugins_default|combine(telegraf_plugins_override, recursive=True) }}"
+
+telegraf_plugins_extra: {}
+
+# Use these variables to add configuration files to telegraf.d
+telegraf_additional_config_files: {}
+
+# You shall set it to true in case you want install package via deb package (local package or hyperlink)
+# This is only Ubuntu/Debian stuff
+# Note that if telegraf_package_state is latest or absent installing from debpackage will be ignored. Set telegraf_package_state present instead (default option)
+telegraf_package_is_dep: false

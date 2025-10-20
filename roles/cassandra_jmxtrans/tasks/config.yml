@@ -1,0 +1,68 @@
+---
+- name: copy jmxtrans configs for cassandra v2
+  template:
+    src: common.v2.yaml.j2
+    dest: /var/lib/jmxtrans/{{ item.graphite_prefix }}.yaml
+    mode:  0644
+  register: jmxtrans_config2
+  loop: "{{ jmxtrans_cassandra_clusters }}"
+  loop_control:
+    label: "{{ item.graphite_prefix }}"
+  when: item.enable_jmxtrans|default(true) and (item.cassandra_version|default('2.X')).startswith('2.')
+  tags:
+    - config
+
+- name: copy jmxtrans configs for cassandra v3
+  template:
+    src: common.v3.yaml.j2
+    dest: /var/lib/jmxtrans/{{ item.graphite_prefix }}.yaml
+    mode:  0644
+  register: jmxtrans_config3
+  loop: "{{ jmxtrans_cassandra_clusters }}"
+  loop_control:
+    label: "{{ item.graphite_prefix }}"
+  when: item.enable_jmxtrans|default(true) and (item.cassandra_version|default('2.X')).startswith('3.')
+  tags:
+    - config
+
+- name: delete unused jmxtrans json configs
+  file:
+    path: /var/lib/jmxtrans/{{ item.graphite_prefix }}.json
+    state: absent
+  loop: "{{ jmxtrans_cassandra_clusters }}"
+  loop_control:
+    label: "{{ item.graphite_prefix }}"
+  when: not item.enable_jmxtrans|default(true)
+  tags:
+    - config
+
+- name: convert jmxtrans configs to json
+  shell: set -o pipefail && find -name '*.yaml' -print0 | xargs -0 yaml2jmxtrans
+  args:
+    chdir: /var/lib/jmxtrans
+    executable: /bin/bash
+  when: jmxtrans_config2.changed or jmxtrans_config3.changed
+  tags:
+    - config
+
+- name: delete source yaml configs so jmxtrans does not try to parse them as new yaml config format
+  file:
+    path: /var/lib/jmxtrans/{{ item.graphite_prefix }}.yaml
+    state: absent
+  loop: "{{ jmxtrans_cassandra_clusters }}"
+  loop_control:
+    label: "{{ item.graphite_prefix }}"
+  tags:
+    - config
+
+- name: get services state
+  service_facts:
+
+- name: restart jmxtrans service
+  service:
+    name: jmxtrans
+    enabled: yes
+    state: restarted
+  when:
+    - ansible_facts.services['jmxtrans.service'].state is defined
+    - ansible_facts.services['jmxtrans.service'].state == 'running'

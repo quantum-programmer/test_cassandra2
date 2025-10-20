@@ -1,0 +1,24 @@
+- name: "[ Zulu ] Import a key from a url"
+  ansible.builtin.rpm_key:
+    state: present
+    key: https://www.azul.com/wp-content/uploads/0xB1998361219BD9C9.txt
+
+- name: "[ Zulu ] Create yum repository zulu java"
+  ansible.builtin.yum_repository:
+    name: zulu-openjdk
+    description: zulu-openjdk - Azul Systems Inc., Zulu packages
+    baseurl: https://repos.azul.com/zulu/rpm
+    gpgkey: https://www.azul.com/wp-content/uploads/0xB1998361219BD9C9.txt
+    gpgcheck: 1
+    protect: 1
+    enabled: 1
+
+- name: "[ Zulu ] Install java"
+  ansible.builtin.yum:
+    name: "{{ java_zulu_name }}"
+    state: present
+  when: not ansible_check_mode
+
+- name: "[ Zulu ] Export java_home"
+  ansible.builtin.include_tasks: export_java_home.yml
+  when: java_export_home

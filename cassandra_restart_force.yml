@@ -1,0 +1,5 @@
+- name: Перезапуск всех нод кластера одновременно
+  hosts: "{{ cassandra_hosts|default('db') }}"
+  become: true
+  roles:
+    - cassandra_restart

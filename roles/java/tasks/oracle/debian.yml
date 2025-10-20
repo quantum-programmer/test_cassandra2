@@ -1,0 +1,3 @@
+- name: "[ Oracle ] Not supported message"
+  ansible.builtin.debug:
+    msg: "Oracle jdk not supported on debian"

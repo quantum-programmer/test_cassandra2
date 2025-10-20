@@ -1,0 +1,36 @@
+---
+# converge file for cassandra_jmxtrans
+# example arguments to a role:
+
+# - name: Converge
+#   hosts: all
+  # pre_tasks:
+  #   - name: test
+  #     set_fact:
+  #       ansible_virtualization_role: 'host'
+  #       ansible_domain: 'WP.KONTUR'
+#   roles:
+#     - role: cassandra_jmxtrans
+#       cassandra_jmxtrans_var_must_be_exist: value
+#       cassandra_jmxtrans_var_can_be_exist: value
+
+- name: Converge
+  hosts: all
+  pre_tasks:
+    - name: set vars for test role
+      set_fact:
+        jmxtrans_cassandra_clusters:
+          - cluster_name: "TestCluster"
+            jmx_port: 7199
+            enable_jmxtrans: "true"
+            cassandra_version: "3.X"
+            hosts: ["localhost"]
+            jmx_username: ""
+            jmx_password: ""
+            graphite_prefix: DB.TEST.Testing.Cassandra.TestCluster
+  roles:
+    - role: repo
+      repo_original: False
+    - java
+    - jmxtrans
+    - cassandra_jmxtrans

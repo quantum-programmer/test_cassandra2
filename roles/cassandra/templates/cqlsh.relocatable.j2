@@ -1,0 +1,5 @@
+{% if cassandra_cqlshrc_relocatable_location -%}
+exec /usr/share/cassandra{{ cassandra_relocatable_suffix }}/bin/cqlsh --cqlshrc=$HOME/.cassandra{{ cassandra_relocatable_suffix }}/cqlshrc "$@" {{ cassandra_listen_address }} {{ cassandra_native_transport_port }}
+{% else -%}
+exec /usr/share/cassandra{{ cassandra_relocatable_suffix }}/bin/cqlsh "$@" {{ cassandra_listen_address }} {{ cassandra_native_transport_port }}
+{% endif %}

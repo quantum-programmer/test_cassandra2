@@ -1,0 +1,15 @@
+---
+- name: Find all of the repo files inside {{ repo_almalinux_path }}
+  ansible.builtin.find:
+    paths: "{{ repo_almalinux_path }}"
+    patterns: "*.repo"
+  register: repos
+
+- name: Replace kontur mirror to original mirror
+  ansible.builtin.replace:
+    path: "{{ item.path }}"
+    regexp: "{{ repo_almalinux_mirror_kontur }}"
+    replace: "{{ repo_almalinux_mirror_original }}"
+  loop: "{{ repos.files }}"
+  loop_control:
+    label: "{{ item.path }}"

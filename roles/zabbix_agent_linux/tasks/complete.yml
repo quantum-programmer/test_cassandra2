@@ -1,0 +1,4 @@
+---
+- name: Set completed role fact
+  set_fact:
+    "zabbix_agent_linux_installed": True

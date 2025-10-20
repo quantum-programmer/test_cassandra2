@@ -1,0 +1,19 @@
+- name: "[ All ] Create ansible state directory"
+  ansible.builtin.file:
+    path: "{{ ansible_state_path }}"
+    state: directory
+    mode: '0755'
+
+- name: "[ All ] Create man directory"
+  ansible.builtin.file:
+    path: /usr/share/man/man1
+    state: directory
+    mode: '0644'
+  when: ansible_distribution|lower != 'centos'
+
+- name: "[ All ] Include {{ java_vendor }} {{ ansible_distribution | lower }} tasks"
+  ansible.builtin.include_tasks: "{{ java_vendor }}/{{ ansible_distribution | lower }}.yml"
+
+- name: "[ ALL ] Set completed role"
+  ansible.builtin.set_fact:
+    java_installed: True

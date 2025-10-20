@@ -1,0 +1,5 @@
+---
+- name: "[ VALIDATE ] Check python2 pip version"
+  command: python2 -c 'import pip; print(pip.__version__)'
+  register: python2_pip_version_output
+  ignore_errors: true

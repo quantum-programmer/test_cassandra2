@@ -1,0 +1,10 @@
+---
+- name: Remove Pandora ssh
+  hosts: all
+
+  vars:
+    repo_installed: true
+
+  roles:
+    - role: pandora_ssh
+      pandora_ssh_delete: true

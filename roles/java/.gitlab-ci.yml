@@ -1,0 +1,3 @@
+include:
+  - project: "ansible/molecule/gitlab-ci-templates"
+    file: "base/.gitlab-ci.yml"

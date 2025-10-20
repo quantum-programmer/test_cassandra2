@@ -1,0 +1,8 @@
+---
+- name: "[ INCLUDE ] Install Python2"
+  include_tasks: "python2/main.yml"
+  when: python2_install | bool == True
+
+- name: "[ INCLUDE ] Install Python3"
+  include_tasks: "python3/main.yml"
+  when: python3_install | bool == True

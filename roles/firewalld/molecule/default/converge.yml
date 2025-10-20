@@ -1,0 +1,28 @@
+---
+- name: Converge
+  hosts: all
+
+  roles:
+    - role: firewalld
+      firewalld_allow_ports:
+        - 27017/tcp
+        - zone: public
+          port: 22/tcp
+          state: enabled
+      firewalld_reject_ports:
+        - 666/tcp
+      firewalld_add_rich_rule:
+        - zone: public
+          rich_rule: rule family=ipv4 source address=3.3.3.3 port port=9252 protocol=tcp accept
+          state: enabled
+        - rule family=ipv4 source address=1.1.1.1 port port=9252 protocol=tcp accept
+      firewalld_del_rich_rule:
+        - rule family=ipv4 source address=2.2.2.2 port port=9252 protocol=tcp accept
+      firewalld_manage_service:
+        - zone: public
+          service: ssh
+          state: enabled
+      firewalld_manage_interface_for_zone:
+        - zone: public
+          interface: eth0
+          state: enabled

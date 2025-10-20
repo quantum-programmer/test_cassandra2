@@ -1,0 +1,22 @@
+- name: Выполнение компакшена
+  hosts: db
+  serial: 1
+  tasks:
+    - name: Сompact указанных sstable
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} compact --user-defined -- {{ item }}"
+      loop: "{{ sstables }}"
+      when:
+        - sstables is defined
+
+    - name: Сompact кейспейса таблицы {{ ks }} {{ tbl | default('') }}
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} compact -s {{ ks }} {{ tbl | default('') }}"
+      register: compact_table
+      when:
+        - ks is defined
+
+    - name: Compact всех данных ноды
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} compact -s"
+      register: compact_table
+      when:
+        - ks is undefined
+        - sstables is undefined

@@ -1,0 +1,6 @@
+input {
+  file {
+    path => "/var/log/cassandra{{ cassandra_logstash_relocatable_suffix }}/{{ cassandra_logstash_log_level }}.log"
+    tags => ["cassandra_system_log{{ cassandra_logstash_relocatable_suffix }}"]
+  }
+}

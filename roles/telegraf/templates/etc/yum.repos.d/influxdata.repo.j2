@@ -1,0 +1,14 @@
+[influxdata]
+name = InfluxDB Repository - {{ ansible_distribution }} $releasever
+baseurl = {{ telegraf_base_url }}/{{ telegraf_install_version }}/$basearch/main
+enabled = 1
+{% if telegraf_infuxe_repo_priority %}
+priority = 1
+{% endif %}
+gpgcheck = 1
+{% if ansible_distribution_major_version| int <= 7 %}
+gpgkey = {{ telegraf_base_url }}/influxdata-archive_compat.key
+{% else %}
+gpgkey = {{ telegraf_base_url }}/influxdata-archive.key
+{% endif %}
+sslverify = 1

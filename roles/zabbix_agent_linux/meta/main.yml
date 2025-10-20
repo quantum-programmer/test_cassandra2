@@ -1,0 +1,54 @@
+galaxy_info:
+  role_name: zabbix_agent_linux
+  author: 'dcmon'
+  description: This role install zabbix agent and other required software
+  support_chat: '#sps_support'
+  template_version: 1.0
+  company: SKB Kontur
+  license: SKB Kontur Priate use
+  min_ansible_version: 2.4
+  platforms:
+  - name: Centos
+    versions:
+    - 7
+    - 8
+  - name: Alma
+    versions:
+    - 8
+    - 9
+    - 10
+  - name: Ubuntu
+    versions:
+    - bionic
+    - focal
+    - jammy
+    - noble
+  - name: Debian
+    versions:
+    - buster
+    - bullseye
+    - bookworm
+    - trixie
+  - name: Rocky
+    versions:
+    - 8
+    - 9
+  categories:
+    - monitoring
+
+  galaxy_tags:
+    - zabbix
+
+dependencies:
+  - src: git@git.skbkontur.ru:ansible/repo.git
+    scm: git
+    version: origin/master
+    tags:
+      - repo
+    when: repo_installed is not defined or not repo_installed
+  - src: git@git.skbkontur.ru:ansible/lldpd.git
+    scm: git
+    version: origin/master
+    tags:
+      - lldpd
+    ignore_errors: "{{ ansible_check_mode }}"

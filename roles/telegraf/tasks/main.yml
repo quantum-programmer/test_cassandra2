@@ -1,0 +1,75 @@
+- name: "[ All ] Include {{ ansible_os_family|lower }} tasks"
+  include_tasks: "{{ ansible_os_family|lower }}.yml"
+
+- name: "[ All ] Copy additional scrips"
+  include_tasks: additional_script.yml
+  when: >
+    (telegraf_plugins_override.inputs is defined and telegraf_plugins_override | json_query('inputs[*].exec.commands') | string | regex_search(_telegraf_additional_scripts_item.key)) or
+    (telegraf_plugins_extra.inputs is defined and telegraf_plugins_extra | json_query('inputs[*].exec.commands') | string | regex_search(_telegraf_additional_scripts_item.key))
+  with_dict: "{{ telegraf_additional_scripts }}"
+  loop_control:
+    loop_var: _telegraf_additional_scripts_item
+  tags: config
+
+- name: "[ All ] config must be created"
+  template:
+    src: telegraf.conf.j2
+    dest: /etc/telegraf/telegraf.conf
+  no_log: true
+  notify: restart telegraf
+  tags: config
+
+- name: "[ All ] copy telegraf extra plugins configs"
+  template:
+    src: "telegraf_plugins_extra.conf.j2"
+    dest: "/etc/telegraf/telegraf.d/telegraf_plugins_extra.conf"
+  no_log: true
+  when:
+    - telegraf_plugins_extra | length > 0
+  notify: restart telegraf
+  tags: config
+
+- name: "[ All ] Adding configuration files to telegraf.d"
+  block:
+  - name: "[ All ] Checking added files in the telegraf.d directory"
+    fail:
+      msg: "Name 'telegraf_plugins_extra' is reserved, use a different name!"
+    when:
+      - ('telegraf_plugins_extra') in (telegraf_additional_config_files | json_query('[*].name'))
+
+  - name: "[ All ] Copy additional configuration files in the telegraf.d directory"
+    include_tasks: additional_config_file.yml
+    with_items: "{{ telegraf_additional_config_files }}"
+    loop_control:
+      loop_var: _telegraf_additional_config_files_item
+      label: "{{ _telegraf_additional_config_files_item.name }}"
+  when:
+    - telegraf_additional_config_files | length > 0
+  tags: config
+
+- name: "[ All ] Override telegraf systemctl unit"
+  block:
+  - name: "[ All ] Create /etc/systemd/system/telegraf.service.d directory"
+    file:
+      path: "/etc/systemd/system/telegraf.service.d/"
+      state: directory
+
+  - name: "[ All ] Override systemctl unit /etc/systemd/system/telegraf.service.d/override.conf"
+    template:
+      src: "telegraf_systemd_unit_override.conf.j2"
+      dest: "/etc/systemd/system/telegraf.service.d/override.conf"
+    notify: daemon reload restart telegraf
+  when: >
+    telegraf_umask is defined and telegraf_umask | length > 0 or
+    telegraf_user is defined and telegraf_user | length > 0 or
+    telegraf_group is defined and telegraf_group | length > 0
+
+- name: "[ All ] telegraf must be started and enabled"
+  service:
+    name: telegraf
+    state: started
+    enabled: yes
+
+- name: "[ All ] Set completed role"
+  set_fact:
+    telegraf_installed: True

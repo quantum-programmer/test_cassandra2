@@ -1,0 +1,83 @@
+---
+- name: Nexus block
+  tags: nexus
+  block:
+    - name: Install gpg agent == 16
+      ansible.builtin.apt:
+        name: gnupg-agent
+        update_cache: true
+        state: present
+      when: ansible_distribution_major_version|int == 16
+
+    - name: Install gpg agent > 16
+      ansible.builtin.apt:
+        name: gpg-agent
+        update_cache: true
+        state: present
+      when: ansible_distribution_major_version|int > 16
+
+    - name: Be sure needed packages installed
+      ansible.builtin.apt:
+        name: "{{ repo_ubuntu_installed_list }}"
+        update_cache: true
+        state: present
+
+    - name: Keyrings directory must be created
+      ansible.builtin.file:
+        path: "{{ repo_nexus_apt_keyfile | dirname }}"
+        owner: root
+        group: root
+        mode: "0755"
+        state: directory
+      register: repo_nexus_keyfile_dir_state
+
+    - name: Download Nexus apt repository key
+      ansible.builtin.get_url:
+        url: https://nexus.kontur.host/repository/kontur-raw-keys/SKBKontur/aptkey
+        dest: "{{ repo_nexus_apt_keyfile }}"
+        owner: root
+        group: root
+        mode: "0644"
+        force: true
+      when: not ansible_check_mode or not repo_nexus_keyfile_dir_state.changed
+
+    - name: Nexus apt repository key should not be ascii-armored
+      ansible.builtin.command: gpg --yes --dearmor --output {{ repo_nexus_apt_keyfile_dearmored }} {{ repo_nexus_apt_keyfile }}
+      register: gpg_output
+      changed_when: gpg_output.rc != 0
+
+    - name: "Set fact: nexus_apt_repo_uri"
+      ansible.builtin.set_fact:
+        nexus_apt_repo_uri: https://nexus.kontur.host/repository/kontur-apt-{{ ansible_distribution | lower }}{{ ansible_distribution_major_version }}
+
+    - name: Deprecated nexus repository must be absent
+      ansible.builtin.apt_repository:
+        repo: "{{ item }}"
+        state: absent
+      loop:
+        - deb {{ nexus_apt_repo_uri }} {{ ansible_distribution_release }} main
+        - deb {{ nexus_apt_repo_uri }}/ {{ ansible_distribution_release }} main
+        - deb [arch=amd64 signed-by=/etc/apt/keyrings/nexuskontur.gpg] {{ nexus_apt_repo_uri }} {{ ansible_distribution_release }} main
+        - deb [arch=amd64 signed-by=/etc/apt/keyrings/nexuskontur.gpg] {{ nexus_apt_repo_uri }}/ {{ ansible_distribution_release }} main
+
+    - name: Delete Kontur nexus repository from source.list
+      ansible.builtin.lineinfile:
+        path: "{{ item }}"
+        regexp: "https://nexus.kontur.host/repository/kontur-apt-ubuntu{{ ansible_distribution_major_version }}"
+        create: false
+        state: absent
+      with_items:
+        - "{{ repo_ubuntu_sources_before_ubuntu24_path }}"
+        - "{{ repo_ubuntu_sources_after_ubuntu24_path }}"
+
+    - name: Nexus key must be absent in /etc/apt/trusted.gpg and /etc/apt/trusted.gpg.d/
+      ansible.builtin.apt_key:
+        id: "{{ repo_nexus_apt_key_fingerprint }}"
+        state: absent
+
+    - name: Add nexus repository
+      ansible.builtin.apt_repository:
+        filename: kontur_nexus
+        repo: deb [arch=amd64 signed-by={{ repo_nexus_apt_keyfile_dearmored }}] {{ nexus_apt_repo_uri }} {{ ansible_distribution_release }} main
+        state: present
+        update_cache: "{{ repo_update_cache }}"

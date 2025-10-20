@@ -1,0 +1,4 @@
+lldpd_inventory_ifaces_bool: yes
+lldpd_physical_interface_list: []
+
+lldpd_config_path_str: /etc/lldpd.d/lldpd.conf

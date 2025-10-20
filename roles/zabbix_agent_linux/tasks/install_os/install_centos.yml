@@ -1,0 +1,45 @@
+---
+- name: "Install zabbix agent and required software for {{ ansible_distribution }}"
+  yum:
+    name: "{{ zabbix_centos_package_list }}"
+    state: present
+    update_cache: yes
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "Install latest verisons of software {{ ansible_distribution }}"
+  yum:
+    name: "{{ zabbix_latest_list }}"
+    state: latest
+    update_cache: yes
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "Create /var/log/messages"
+  file:
+    path: /var/log/messages
+    state: touch 
+
+- name: "Change system log file group owner to group adm"
+  ansible.builtin.file:
+    path: /var/log/messages
+    group: adm
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "Add zabbix user to adm group for reading logs"
+  ansible.builtin.user:
+    name: zabbix
+    groups: adm
+    append: yes
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "Add zabbix user to systemd-journal group for reading logs"
+  ansible.builtin.user:
+    name: zabbix
+    groups: systemd-journal
+    append: yes
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "Set reading permission for group adm to system log file"
+  ansible.builtin.file:
+    path: /var/log/messages
+    mode: g=r
+  ignore_errors: "{{ ansible_check_mode }}"

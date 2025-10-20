@@ -1,0 +1,30 @@
+---
+- name: Install Kontur repositories
+  ansible.builtin.include_role:
+    name: repo
+  vars:
+    repo_gpgcheck: false
+  when: repo_installed is not defined or not repo_installed
+
+- name: Make sure the pandora-ssh config directory exists
+  ansible.builtin.file:
+    path: /etc/pandora-ssh/
+    state: directory
+    mode: '0755'
+
+- name: Make sure the pandora-ssh config is up to date
+  ansible.builtin.template:
+    src: config.yml.j2
+    dest: /etc/pandora-ssh/config.yml
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Pandora ssh must be installed
+  ansible.builtin.package:
+    name: pandora-ssh
+    state: latest
+  notify:
+    - Reload systemd
+    - Restart pandora service
+  ignore_errors: "{{ ansible_check_mode }}"

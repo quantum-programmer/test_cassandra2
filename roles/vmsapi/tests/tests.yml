@@ -1,0 +1,1089 @@
+- name: vmsapi_vm tests
+  hosts: localhost
+  vars_files: vars.yml
+  module_defaults:
+    vmsapi_vm:
+      output:
+        trace: onerror
+        decision: yes
+    vmsapi_vm_state:
+      output:
+        trace: onerror
+    vmsapi_vm_info:
+      output:
+        trace: disable
+    vmsapi_vm_disk:
+      output:
+        trace: onerror
+    vmsapi_subscription_info:
+      output:
+        trace: onerror
+  tasks:
+  - import_role:
+      name: "{{ playbook_dir }}/.."
+  
+  - name: setup - remove VM
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: absent
+
+  - name: test - create VM (dryrun)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-02C-02G
+      vm_description: 'Test Host'
+      vm_network: XLT-Exploitation
+      state: present
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_create == True
+
+  - name: test - create VM (not allowed explicit)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-02C-02G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+      flags:
+        vm_allow_create: no
+    register: result
+    failed_when: result is succeeded or result.msg != 'VM need create, but create vm is not allowed for fix it (see flags)'
+
+  - name: test - create VM (changed)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-02C-02G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_create == True
+
+  - name: test - create VM (idempotence)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-02C-02G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_create == False
+
+  - name: test - expand disk (dryrun)
+    vmsapi_vm_disk:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_disk_size: 200
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.diff.after.disk_size == 200
+
+  - name: test - expand disk (only x100 size)
+    vmsapi_vm_disk:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_disk_size: 150
+    register: result
+    failed_when: result is succeeded or result.msg != 'Parameter [vm_disk_size] must be a multiply of 100'
+
+  - name: test - expand disk (changed)
+    vmsapi_vm_disk:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_disk_size: 200
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.diff.after.disk_size == 200
+
+  - name: test - expand disk (idempotence)
+    vmsapi_vm_disk:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_disk_size: 200
+    register: result
+
+  - assert:
+      that: 
+      - result is succeeded
+      - result is not changed
+
+  - name: test - expand disk (ok if larger)
+    vmsapi_vm_disk:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_disk_size: 100
+    register: result
+
+  - assert:
+      that: 
+      - result is succeeded
+      - result is not changed
+
+  - name: test - expand disk (fail if larger)
+    vmsapi_vm_disk:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_disk_size: 100
+      flags:
+        ok_if_size_is_larger: no
+    register: result
+    failed_when: result is succeeded or result.msg != 'Disk size is larger than expected, disk size reducing is not supported'
+
+  - name: test - show subscription
+    vmsapi_subscription_info:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_subscription: Exploitation-Dev-XLT
+    register: result
+    tags: dev
+  - name: debug
+    debug:
+      var: result
+    tags: dev
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.subscriptions|length == 1
+      - result.subscriptions[0].name == 'Exploitation-Dev-XLT'
+      - result.subscriptions[0].usages['vmCount'] >= 1
+    tags: dev
+
+  - name: test - show VM
+    vmsapi_vm_info:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      filter:
+        name: "*api-test*"
+        fullname: "*.dev.kontur.ru"
+        subscription: Exploitation-Dev-XLT
+        os: Windows Server 2022 Standard
+        status: running
+        image: Win-2022-DEV-100Gb
+        hypervisor: "*"
+        configuration: "Std-??C-??G"
+    register: result
+    tags: dev
+  - name: debug
+    debug:
+      var: result
+    tags: dev
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.vms|length == 1
+      - result.vms[0].name == 'vmsapi-testing'
+
+  - name: test - stop VM (dryrun)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: stopped
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - stop VM (changed)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: stopped
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - stop VM (idempotence)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: stopped
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+
+  - name: test - start VM (dryrun)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: started
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - start VM (changed)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: started
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - start VM (idempotence)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: started
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+
+  - name: test - stop VM with poweroff (dryrun)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: stopped
+      use_poweroff: yes
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - stop VM with poweroff (changed)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: stopped
+      use_poweroff: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - stop VM with poweroff (idempotence)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: stopped
+      use_poweroff: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+
+  - name: test - restart VM (dryrun)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: restarted
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - restart VM (changed)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: restarted
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      
+  - name: test - restart VM (no idempotence)
+    vmsapi_vm_state:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: restarted
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+
+# Нет другой доступной подписки для проверки функциональности
+#  - name: test - change VM subscription over recreate (dryrun)
+#    vmsapi_vm:
+#      api_url: "{{ vmsapi_url }}"
+#      api_client_id: "{{ vmsapi_client_id }}"
+#      api_client_secret: "{{ vmsapi_client_secret }}"
+#      vm_name: vmsapi-testing
+#      vm_subscription: Exploitation-Dev-XLT
+#      vm_image: Win-2022-DEV-100Gb
+#      vm_configuration: Std-02C-02G
+#      vm_network: XLT-Exploitation
+#      state: present
+#    check_mode: yes
+#    register: result
+#
+#  - assert:
+#      that: 
+#      - result is changed
+#      - result.decision.vm_need_change_subscription == True
+#
+# Нет другой доступной подписки для проверки функциональности
+#  - name: test - change VM subscription over recreate (not allowed by default)
+#    vmsapi_vm:
+#      api_url: "{{ vmsapi_url }}"
+#      api_client_id: "{{ vmsapi_client_id }}"
+#      api_client_secret: "{{ vmsapi_client_secret }}"
+#      vm_name: vmsapi-testing
+#      vm_subscription: Exploitation-Dev-XLT
+#      vm_image: Win-2022-DEV-100Gb
+#      vm_configuration: Std-02C-02G
+#      vm_network: XLT-Exploitation
+#      state: present
+#    register: result
+#    failed_when: result is succeeded or result.msg != 'VM need recreate, but recreate vm is not allowed for fix it (see flags)'
+#
+# Нет другой доступной подписки для проверки функциональности
+#  - name: test - change VM subscription over recreate (changed)
+#    vmsapi_vm:
+#      api_url: "{{ vmsapi_url }}"
+#      api_client_id: "{{ vmsapi_client_id }}"
+#      api_client_secret: "{{ vmsapi_client_secret }}"
+#      vm_name: vmsapi-testing
+#      vm_subscription: Exploitation-Dev-XLT
+#      vm_image: Win-2022-DEV-100Gb
+#      vm_configuration: Std-02C-02G
+#      vm_network: XLT-Exploitation
+#      state: present
+#      flags:
+#        vm_allow_recreate: yes
+#    register: result
+#
+#  - assert:
+#      that: 
+#      - result is changed
+#      - result.decision.vm_need_change_subscription == True
+#
+# Нет другой доступной подписки для проверки функциональности
+#  - name: test - change VM subscription over recreate (idempotence)
+#    vmsapi_vm:
+#      api_url: "{{ vmsapi_url }}"
+#      api_client_id: "{{ vmsapi_client_id }}"
+#      api_client_secret: "{{ vmsapi_client_secret }}"
+#      vm_name: vmsapi-testing
+#      vm_subscription: Exploitation-Dev-XLT
+#      vm_image: Win-2022-DEV-100Gb
+#      vm_configuration: Std-02C-02G
+#      vm_network: XLT-Exploitation
+#      state: present
+#      flags:
+#        vm_allow_recreate: yes
+#    register: result
+#
+#  - assert:
+#      that: 
+#      - result is not changed
+#      - result.decision.vm_need_change_image == False
+
+#############################################
+# net - нет доступной сети в подписке для проверки (вторую сеть давали временно для разработки)
+  # - name: test - change network VM
+  #   vmsapi_vm:
+  #     api_url: "{{ vmsapi_url }}"
+  #     api_client_id: "{{ vmsapi_client_id }}"
+  #     api_client_secret: "{{ vmsapi_client_secret }}"
+  #     vm_name: vmsapi-testing
+  #     vm_subscription: Exploitation-Dev-XLT
+  #     vm_image: Win-2022-DEV-100Gb
+  #     vm_configuration: Std-02C-02G      
+  #     vm_network: XLT-KEWEB
+  #     flags:
+  #       vm_allow_reboot: yes
+  #   register: result
+  #   tags: net
+
+  # - name: debug
+  #   debug:
+  #     var: result
+  #   tags: net
+
+  # - assert:
+  #     that: 
+  #     - result is changed
+  #     - result.decision.vm_allow_reboot == True
+  #     - result.diff.after.network == 'XLT-KEWEB'
+  #   tags: net
+
+  # - name: test - change network VM (idempotence)
+  #   vmsapi_vm:
+  #     api_url: "{{ vmsapi_url }}"
+  #     api_client_id: "{{ vmsapi_client_id }}"
+  #     api_client_secret: "{{ vmsapi_client_secret }}"
+  #     vm_name: vmsapi-testing
+  #     vm_subscription: Exploitation-Dev-XLT
+  #     vm_image: Win-2022-DEV-100Gb
+  #     vm_configuration: Std-02C-02G      
+  #     vm_network: XLT-KEWEB
+  #     flags:
+  #       vm_allow_reboot: yes
+  #   register: result
+  #   tags: net
+
+  # - assert:
+  #     that: 
+  #     - result is not changed
+
+  # - name: test - change network VM to initial
+  #   vmsapi_vm:
+  #     api_url: "{{ vmsapi_url }}"
+  #     api_client_id: "{{ vmsapi_client_id }}"
+  #     api_client_secret: "{{ vmsapi_client_secret }}"
+  #     vm_name: vmsapi-testing
+  #     vm_subscription: Exploitation-Dev-XLT
+  #     vm_image: Win-2022-DEV-100Gb
+  #     vm_configuration: Std-02C-02G      
+  #     vm_network: XLT-Exploitation
+  #     flags:
+  #       vm_allow_reboot: yes
+  #   register: result
+  #   tags: net
+# net end
+##############################
+
+
+  - name: test - change VM configuration over reboot (dryrun)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_configuration == True
+
+  - name: test - change VM configuration over reboot (skip)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+      flags:
+        vm_skip_configuration_compare: yes
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_change_configuration == False
+
+  - name: test - change VM configuration over reboot (not allowed by default)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+    register: result
+    failed_when: result is succeeded or result.msg != 'VM need reboot for change configuration or network, but reboot vm is not allowed for fix it (see flags)'
+
+  - name: test - change VM configuration over reboot (changed)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+      flags:
+        vm_allow_reboot: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_configuration == True
+
+  - name: test - change VM configuration over reboot (idempotence)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'Test Host'
+      state: present
+      flags:
+        vm_allow_reboot: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_change_configuration == False
+
+  - name: test - change VM description (dryrun)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      state: present
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_description == True
+
+  - name: test - change VM description (changed)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      state: present
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_description == True
+
+  - name: test - change VM description (idempotence)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      state: present
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_change_description == False
+
+  - name: test - change VM project (dryrun)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_project == True
+
+  - name: test - change VM project (changed)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_project == True
+
+  - name: test - change VM project (idempotence)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_change_project == False
+
+  - name: test - change VM Nested virtualization over reboot (dryrun)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      nested_virtualization: true
+      state: present
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_nested_virt == True
+
+  - name: test - change VM Nested virtualization over reboot (not allowed by default)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      nested_virtualization: true
+      state: present
+    register: result
+    failed_when: result is succeeded or result.msg != 'VM need reboot for change configuration or network, but reboot vm is not allowed for fix it (see flags)'
+
+  - name: test - change VM Nested virtualization reboot (changed)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      nested_virtualization: true
+      state: present
+      flags:
+        vm_allow_reboot: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_nested_virt == True
+
+  - name: test - change VM configuration over reboot (idempotence)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      nested_virtualization: true
+      state: present
+      flags:
+        vm_allow_reboot: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_change_nested_virt == False
+
+  - name: test - change VM image over recreate (dryrun)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2019-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_image == True
+      
+  - name: test - change VM image over recreate (skip)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2019-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+      flags:
+        vm_skip_image_compare: yes
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_change_image == False
+
+  - name: test - change VM image over recreate (not allowed by default)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2019-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+    register: result
+    failed_when: result is succeeded or result.msg != 'VM need recreate, but recreate vm is not allowed for fix it (see flags)'
+
+  - name: test - change VM image over recreate (changed)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2019-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+      flags:
+        vm_allow_recreate: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_change_image == True
+
+  - name: test - change VM image over recreate (idempotence)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2019-DEV-100Gb
+      vm_configuration: Std-04C-04G
+      vm_network: XLT-Exploitation
+      vm_description: 'New test host'
+      vm_project: 'Test command'
+      state: present
+      flags:
+        vm_allow_recreate: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_change_image == False
+
+  - name: test - remove VM (dryrun)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: absent
+    check_mode: yes
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_delete == True
+
+  - name: test - remove VM (not allowed explicit)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: absent
+      flags:
+        vm_allow_delete: no
+    register: result
+    failed_when: result is succeeded or result.msg != 'VM need delete, but delete vm is not allowed for fix it (see flags)'
+
+  - name: test - remove VM (changed)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: absent
+    register: result
+
+  - assert:
+      that: 
+      - result is changed
+      - result.decision.vm_need_delete == True
+
+  - name: test - remove VM (idempotence)
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: absent
+    register: result
+
+  - assert:
+      that: 
+      - result is not changed
+      - result.decision.vm_need_delete == False
+
+  - name: test - not touch foreign VM
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: kwb-keweb-c1r1
+      state: absent
+    check_mode: yes
+    register: result
+    failed_when: result is succeeded or result.msg != 'VM is exists in foreign subscription'
+
+  - name: test - bad VM name
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: x$1#bm<>djfskfj234234
+      state: absent
+    check_mode: yes
+    register: result
+    failed_when: result is succeeded or result.msg != 'VM name is not valid'
+
+  - name: test - subscription not found
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: SUBSCRIPTION-NOT-EXISTS
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-02C-02G
+      vm_network: XLT-Exploitation
+      state: present
+    register: result
+    failed_when: result is succeeded or result.msg != 'Target subscription not found in user scope'
+
+  - name: test - image not found
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-9999-DEV-100Gb
+      vm_configuration: Std-02C-02G
+      vm_network: XLT-Exploitation
+      state: present
+    register: result
+    failed_when: result is succeeded or result.msg != 'Target image not found in user scope'
+
+  - name: test - configuration not found
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: DUMMY-02C-02G
+      vm_network: XLT-Exploitation
+      state: present
+    register: result
+    failed_when: result is succeeded or result.msg != 'Target configuration not found in user scope'
+
+  - name: test - network not found
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      vm_subscription: Exploitation-Dev-XLT
+      vm_image: Win-2022-DEV-100Gb
+      vm_configuration: Std-02C-02G
+      vm_network: DUMMY-DEV.KONTUR.RU
+      state: present
+    register: result
+    failed_when: result is succeeded or result.msg != 'Target network not found in subscription'
+
+  - name: teardown - remove VM
+    vmsapi_vm:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+      vm_name: vmsapi-testing
+      state: absent

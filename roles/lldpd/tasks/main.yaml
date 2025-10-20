@@ -1,0 +1,21 @@
+- name: Remove lldpad
+  ansible.builtin.package:
+    name: lldpad
+    state: absent
+
+- name: Install role
+  block:
+    - name: Save learned interfaces name
+      include_tasks:
+        file: inventory_ifaces.yaml
+      when: lldpd_inventory_ifaces_bool
+
+    - name: Include epel.yaml task if distribution eq centos
+      include_tasks:
+        file: epel.yaml
+      when: ansible_distribution|lower == "centos"
+
+    - name: install and configure lldpd
+      include_tasks:
+        file: lldpd.yaml
+  when: ansible_virtualization_role == "host"

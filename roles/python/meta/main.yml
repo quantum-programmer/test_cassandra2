@@ -1,0 +1,15 @@
+---
+galaxy_info:
+  author: Anton Turko
+  description: Python
+  company: SKB Kontur
+  license: Private use
+  min_ansible_version: 2.9
+  platforms:
+    - name: CentOS
+      versions:
+        - 7
+    - name: AlmaLinux
+  galaxy_tags: []
+
+dependencies: []

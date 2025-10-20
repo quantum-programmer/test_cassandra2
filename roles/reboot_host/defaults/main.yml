@@ -1,0 +1,10 @@
+graphite_annotations_uri: https://graphite.skbkontur.ru/events/events
+reboot_host_willing_to_reboot: true
+reboot_host_has_to_reboot: false
+
+# Включение уведомлений о рестарте ноды в канал в MM
+cassandra_restart_notifications_on: false
+cassandra_restart_mm_notification_channel_dba:
+  - dbaas_automation
+cassandra_restart_mm_url: "https://chat.skbkontur.ru"
+cassandra_restart_mm_notification_channel: "{{ cassandra_restart_mm_notification_channel_dba + cassandra_restart_mm_notification_channel_client | default([])}}"

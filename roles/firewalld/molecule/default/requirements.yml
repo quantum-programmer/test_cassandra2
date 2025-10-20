@@ -1,0 +1,6 @@
+---
+roles:
+
+  - name: centos8_yum_fix
+    src: git@git.skbkontur.ru:ansible/centos8_yum_fix.git
+    scm: git

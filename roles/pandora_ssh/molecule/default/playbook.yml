@@ -1,0 +1,9 @@
+---
+- name: Converge
+  hosts: all
+
+  vars:
+    repo_installed: true
+
+  roles:
+    - role: pandora_ssh

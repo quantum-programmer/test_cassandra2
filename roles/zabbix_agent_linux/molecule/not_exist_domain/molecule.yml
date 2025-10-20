@@ -1,0 +1,63 @@
+---
+dependency:
+  name: shell
+  command: apm install
+  enabled: false
+driver:
+  name: docker
+platforms:
+  - name: ${MOLECULE_DISTRO:-centos7}
+    image: "geerlingguy/docker-${MOLECULE_DISTRO:-centos7}-ansible:latest"
+    command: ""
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:ro
+    privileged: true
+    pre_build_image: true
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ../../remote_roles
+  options:
+    # vvv: true
+    diff: true
+  # ansible_args:
+  #   - --tags=debug
+  playbooks:
+    converge: playbook.yml
+    prepare: ../common/prepare.yml
+verifier:
+  name: testinfra
+  enabled: True
+  options:
+    s: true
+  # # Изменить дефолтный путь до папки tests полностью можно тут
+  # directory: /path/to/tests/folder
+  # # Добавить тесты (например общие для всех сценариев) можно тут
+  # additional_files_or_dirs:
+  #   - ../common/path/to/test_1.py
+  #   - ../common/path/to/test_2.py
+  #   - ../common/path/to/directory/*
+scenario:
+  name: not_exist_domain
+  lint_sequence:
+    - lint
+  destroy_sequence:
+    - destroy
+  create_sequence:
+    - create
+  converge_sequence:
+    - dependency
+    - create
+    - converge
+  verify_sequence:
+    - verify
+  test_sequence:
+    - dependency
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy

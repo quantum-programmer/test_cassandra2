@@ -1,0 +1,26 @@
+---
+galaxy_info:
+  author: 'yakovleva.as'
+  description: 'Роль для настройки мониторинга кассандры с использованием jmxtrans'
+  support_chat: '#db_support'
+  template_version: 1.0
+  company: SKB Kontur
+  license: Private use
+  min_ansible_version: 2.9
+  platforms:
+    - name: Centos
+      versions:
+        - 7
+  galaxy_tags:
+    - 'cassandra_jmxtrans'
+  optional_dependencies:
+    - src: git@git.skbkontur.ru:ansible/repo.git
+      scm: git
+      version: origin/master
+    - src: git@git.skbkontur.ru:ansible/java.git
+      scm: git
+      version: origin/master
+    - src: git@git.skbkontur.ru:ansible/jmxtrans.git
+      scm: git
+      version: origin/master
+dependencies: []

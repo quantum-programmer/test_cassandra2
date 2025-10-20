@@ -1,0 +1,60 @@
+#jinja2:lstrip_blocks: True
+
+{{ ansible_managed | comment }}
+
+###############################################################################
+#                                EXTRA PLUGINS                                #
+###############################################################################
+
+{% for plugin_type, plugins in telegraf_plugins_extra.items() %}
+  {% for plugin in plugins %}
+    {% if plugin is string %}
+  [[{{ plugin_type }}.{{ plugin }}]]
+    {% else %}
+      {% for plugin_name, plugin_opts in plugin.items() %}
+  [[{{ plugin_type }}.{{ plugin_name }}]]
+        {% for key, value in plugin_opts.items() %}
+          {% if value is not mapping %}
+            {% if value is sequence and value is not string %}
+              {% if value|length == 0 or value[0] is number %}
+    {{ key }} = [ {{ value | join(', ') }} ]
+              {% else %}
+    {{ key }} = [ "{{ value | join('", "') }}" ]
+              {% endif %}
+            {% else %}
+              {% if value == "true" or value == "false" or value is number %}
+    {{ key }} = {{ value | lower }}
+              {% else %}
+    {{ key }} = "{{ value }}"
+              {% endif %}
+            {% endif %}
+          {% endif %}
+      {% endfor %}
+      {% for key, value in plugin_opts.items() %}
+          {% if value is mapping %}
+            {% if key.endswith('[]') %}
+    [[{{ plugin_type }}.{{ plugin_name }}.{{ key[:-2] }}]]
+            {% else %}
+    [{{ plugin_type }}.{{ plugin_name }}.{{ key }}]
+            {% endif %}
+            {% for lv2_key, lv2_value in value.items() %}
+              {% if lv2_value is sequence and lv2_value is not string %}
+                {% if lv2_value|length == 0 or lv2_value[0] is number %}
+      {{ lv2_key }} = [ {{ lv2_value | join(', ') }} ]
+                {% else %}
+      {{ lv2_key }} = [ "{{ lv2_value | join('", "') }}" ]
+                {% endif %}
+              {% else %}
+                {% if lv2_value == "true" or lv2_value == "false" or lv2_value is number %}
+      {{ lv2_key }} = {{ lv2_value | lower }}
+                {% else %}
+      {{ lv2_key }} = "{{ lv2_value }}"
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+        {% endfor %}
+      {% endfor %}
+    {% endif %}
+  {% endfor %}
+{% endfor %}

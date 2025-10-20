@@ -1,0 +1,7 @@
+---
+- name: Pandora ssh must be uninstalled
+  ansible.builtin.package:
+    name: pandora-ssh
+    state: absent
+  notify:
+    - Reload systemd

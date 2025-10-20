@@ -1,0 +1,37 @@
+- name: Установка и настройка мониторинга. Zabbix
+  hosts: db
+  become: true
+  serial:
+    - 1
+    - "100%"
+  roles:
+    - role: zabbix_agent_linux
+      when: ansible_virtualization_role == "host"
+  tasks:
+    - name: check firewalld status
+      ansible.builtin.shell: service firewalld status
+      ignore_errors: true
+      changed_when: false
+      register: _firewalld_service_output
+    - name: set var
+      set_fact:
+        _firewall_status: '{{ _firewalld_service_output.stdout.find("running") != -1 }}'
+      when: _firewalld_service_output is defined
+    - block:
+      - name: allow tcp access to zabbix port
+        ansible.posix.firewalld:
+          port: "{{ item }}"
+          state: enabled
+          permanent: true
+        register: _firewall_rule
+        loop:
+          - 10050/tcp
+          - 10051/tcp
+      - name: reload service firewalld
+        ansible.builtin.service:
+          name: firewalld
+          state: reloaded
+        when: _firewall_rule.changed
+      when: _firewall_status
+  tags:
+    - zabbix

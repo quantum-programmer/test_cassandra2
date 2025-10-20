@@ -1,0 +1,27 @@
+---
+firewalld_enable: true
+
+firewalld_allow_ports:
+  - 22/tcp
+
+firewalld_reject_ports: []
+
+firewalld_add_rich_rule: []
+
+firewalld_del_rich_rule: []
+
+firewalld_manage_service: []
+
+firewalld_manage_interface_for_zone: []
+
+firewalld_manage_ports: "{{ firewalld_allow_ports }}"
+
+firewalld_manage_rich_rule: "{{ firewalld_add_rich_rule }}"
+
+firewalld_manage_zones: []
+#  - zone: work
+#    sources:
+#      - source: 192.168.0.0/24
+#        state: enabled
+#      - source: 10.0.0.0/11
+#        state: enabled

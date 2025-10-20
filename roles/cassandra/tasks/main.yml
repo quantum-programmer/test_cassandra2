@@ -1,0 +1,21 @@
+- include: firewall.yml
+  when: firewalld_enable
+
+- name: be sure jemalloc is installed
+  yum:
+    name: jemalloc
+    state: present
+
+- include: relocatable-install.yml
+
+- include: annotation.yml
+
+- include: os.yml
+
+- include: jmxterm.yml
+  when: not cassandra_local_jmx
+
+- include: cassandra_exclude_from_rsyslog.yml
+  when: cassandra_exclude_from_rsyslog
+
+- include: complete.yml

@@ -1,0 +1,27 @@
+---
+python2_install: True
+python2_almalinux_install: False
+python2_package_install:
+  - python2
+  - python2-devel
+  - python2-pip
+
+python3_install: False
+python3_package_install:
+  - python3
+  - python3-devel
+  - python3-pip
+
+python3_package_install_for_almalinux:
+  - python
+
+python_package_install:
+  - gcc
+
+python_package_remove:
+  - python-requests
+  - python3-requests
+
+python_pip_package_install:
+  - httplib2
+  - requests

@@ -1,0 +1,6 @@
+- name: Выполнение rebuild
+  hosts: db
+  serial: 1
+  tasks:
+    - name: Rebuild
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} rebuild -- {{ cassandra_src_dc }}"

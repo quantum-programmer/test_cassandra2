@@ -1,0 +1,62 @@
+# Liberica
+java_liberica_path: "{{ java_liberica_path_temp | replace(' ', '') }}"
+java_liberica_path_temp: "
+  {% if ansible_distribution|lower in ['centos', 'almalinux'] %}
+    {% if java_type|lower == 'jdk' %}
+      /usr/lib/jvm/bellsoft-java{{ java_version }}-full.x86_64
+    {% elif java_type|lower == 'jre' %}
+      /usr/lib/jvm/bellsoft-java{{ java_version }}-runtime-full.x86_64
+    {% endif %}
+  {% elif ansible_distribution|lower == 'ubuntu' or ansible_distribution|lower == 'debian' %}
+    {% if java_type|lower == 'jdk' %}
+      /usr/lib/jvm/bellsoft-java{{ java_version }}-full-amd64/
+    {% elif java_type|lower == 'jre' %}
+      /usr/lib/jvm/bellsoft-java{{ java_version }}-runtime-full-amd64/
+    {% endif %}
+  {% endif %}"
+
+java_liberica_name: "{{ java_liberica_name_generated | replace(' ', '') }}"
+java_liberica_key_url: https://package-mirrors.kontur.host/download.bell-sw.com/pki/GPG-KEY-bellsoft
+
+# Centos
+# bellsoft-java8-full-1.8.0.247*
+# bellsoft-java11-full-11.0.5*
+# bellsoft-java8-full
+
+# Ubuntu debian
+# bellsoft-java8-full=1.8.0.247*
+# bellsoft-java11-full=11.0.5*
+# bellsoft-java11-full
+
+java_liberica_name_generated: "
+  {% if java_subversion is defined %}
+    {% if ansible_distribution|lower in ['centos', 'almalinux'] %}
+      bellsoft-java{{ java_version }}-
+        {% if java_type|lower == 'jre' %}
+          runtime-
+        {% endif %}
+          full-
+        {% if java_version <= 8 %}
+          1.{{ java_version }}.0.{{ java_subversion }}*
+        {% else %}
+          {{ java_subversion }}*
+        {% endif %}
+    {% else %}
+      bellsoft-java{{ java_version }}-
+        {% if java_type|lower == 'jre' %}
+          runtime-
+        {% endif %}
+          full=
+        {% if java_version <= 8 %}
+          1.{{ java_version }}.0.{{ java_subversion }}*
+        {% else %}
+          {{ java_subversion }}*
+        {% endif %}
+    {% endif %}
+  {% else %}
+    {% if java_type|lower == 'jre' %}
+      bellsoft-java{{ java_version }}-runtime-full
+    {% elif java_type|lower == 'jdk' %}
+      bellsoft-java{{ java_version }}-full
+    {% endif %}
+  {% endif %}"

@@ -1,0 +1,15 @@
+- name: Выполнение очистки от могил
+  hosts: db
+  serial: 1
+  tasks:
+    - name: Очистка кейспейса таблицы {{ ks }} {{ tbl | default('') }}
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} garbagecollect -- {{ ks }} {{ tbl | default('') }}"
+      register: compact_table
+      when:
+        - ks is defined
+
+    - name: Очистка всех данных ноды
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} garbagecollect"
+      register: compact_table
+      when:
+        - ks is undefined

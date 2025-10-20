@@ -1,0 +1,13 @@
+- name: "[ Openjdk ] Install java"
+  ansible.builtin.dnf:
+    name: "{{ java_openjdk_name }}"
+    state: present
+
+- name: "[ Openjdk ] Updated tzdata-java"
+  ansible.builtin.dnf:
+    name: tzdata-java
+    state: present
+
+- name: "[ ALL ] Export java_home"
+  ansible.builtin.include_tasks: export_java_home.yml
+  when: java_export_home

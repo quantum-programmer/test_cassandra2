@@ -1,0 +1,39 @@
+---
+- name: "[ GIT ] Подготовка хоста к копированию репозиториев"
+  file:
+    path: "{{ item }}"
+    state: absent
+  with_items:
+    - "{{ set_project_on_vmm_work_path }}/vm-billing-configs"
+    - "{{ set_project_on_vmm_work_path }}/vm-report"
+  no_log: true
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: "[ GIT ] Клонировать репо с именами проектов"
+  ansible.builtin.git:
+    repo: "git@{{ set_project_on_vmm_git_server }}:{{ set_project_on_vmm_projects_repo }}.git"
+    dest: "{{ set_project_on_vmm_work_path }}/vm-billing-configs"
+    version: master
+    force: true
+    accept_hostkey: true
+  diff: false
+  check_mode: false
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: "[ GIT ] Существует ли в репе наш проект {{ set_project_on_vmm_project_name }}?"
+  ansible.builtin.command: 'grep --quiet --extended-regexp "ProjectName: {{ set_project_on_vmm_project_name }}" "{{ set_project_on_vmm_work_path }}"/vm-billing-configs/projects.yml'
+  register: _project_exists
+  check_mode: false
+  ignore_errors: true
+  changed_when: false
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: "[ GIT ] Если нет, то ошибка"
+  ansible.builtin.fail:
+    msg: "Проекта '{{ set_project_on_vmm_project_name }}' нет в репе https://{{ set_project_on_vmm_git_server }}/{{ set_project_on_vmm_projects_repo }}"
+  when: _project_exists.rc != 0
+  delegate_to: 127.0.0.1
+  run_once: true

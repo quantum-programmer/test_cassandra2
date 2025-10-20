@@ -1,0 +1,95 @@
+---
+- name: Create required zabbix directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: 0755
+    owner: root
+  with_items:
+    - /etc/zabbix/psk
+    - /var/lib/zabbix
+
+- name: Del standard plugins dir
+  file:
+    path: "{{ item }}"
+    state: absent
+  with_items:
+    - /etc/zabbix/zabbix_agent2.d
+
+- name: Del configs and scripts dirs
+  file:
+    path: "{{ item }}"
+    state: absent
+  with_items:
+    - /etc/zabbix/scripts
+    - /etc/zabbix/confdir
+
+- name: Generate sudoers file
+  template:
+    src: templates/configs/j2_templates/sudoers_zabbix_spsmsk.j2
+    dest: /etc/sudoers.d/sudoers_zabbix_spsmsk
+    mode: 0644
+    owner: root
+    force: yes
+    validate: /usr/sbin/visudo -csf %s
+
+- name: Download and unzip custom zabbix-agent modules
+  unarchive:
+    src: "{{ zabbix_plugins_url }}"
+    dest: "{{ zabbix_dir }}"
+    remote_src: yes
+    owner: zabbix
+    mode: 0700
+
+- name: Download and unzip diskutils
+  unarchive:
+    src: "{{ zabbix_diskutils_url }}"
+    dest: "{{ zabbix_dir }}"
+    remote_src: yes
+    owner: zabbix
+    mode: 0700
+
+- name: Copy required agent configs
+  copy:
+    src: "{{ item.src }}"
+    dest: "{{ item.dest }}"
+    mode: 0644
+    owner: root
+    force: yes
+  with_items:
+    - {
+        src: "templates/configs/confdir",
+        dest: "/etc/zabbix/",
+      }
+
+- name: Generate PSK file for encrypted conections
+  template:
+    src: templates/configs/j2_templates/psk.j2
+    dest: /etc/zabbix/psk/psk
+    owner: zabbix
+    mode: 0400
+    force: yes
+  no_log: yes
+
+- name: Generate PSK config file
+  template:
+    src: templates/configs/j2_templates/psk.conf.j2
+    dest: /etc/zabbix/confdir/common/psk.conf
+    owner: zabbix
+    mode: 0400
+    force: yes
+  no_log: yes
+
+- name: Generate zabbix config file
+  template:
+    src: templates/configs/j2_templates/zabbix_agent2.conf.j2
+    dest: /etc/zabbix/zabbix_agent2.conf
+    mode: 0644
+
+- name: Set build version
+  template:
+    src: templates/configs/j2_templates/build.j2
+    dest: /etc/zabbix/build
+    mode: 0644
+    owner: zabbix
+    force: yes

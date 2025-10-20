@@ -1,0 +1,4 @@
+---
+- name: Set completed role fact
+  set_fact:
+    "cassandra_repair_installed": True

@@ -1,0 +1,4 @@
+- name: repo
+  src: git@git.skbkontur.ru:ansible/repo.git
+  scm: git
+  version: origin/master

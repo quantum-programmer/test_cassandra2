@@ -1,0 +1,9 @@
+- src: git@git.skbkontur.ru:ansible/repo.git
+  scm: git
+  version: origin/master
+  when: repo_installed is not defined or not repo_installed
+
+- src: git@git.skbkontur.ru:ansible/java.git
+  scm: git
+  version: origin/master
+  when: java_installed is not defined or not java_installed

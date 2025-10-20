@@ -1,0 +1,4 @@
+roles:
+  - name: module_utils
+    src: git@git.skbkontur.ru:ansible/module_utils.git
+    scm: git

@@ -1,0 +1,20 @@
+filter {
+  if "cassandra_gc{{ cassandra_logstash_relocatable_suffix }}" in [tags] {
+    grok {
+      match => ["message", "%{DATA:unimportant} Total time for which application threads were stopped: %{NUMBER:duration} seconds"]
+      add_tag => ["cassandra_gc_stoptheworld{{ cassandra_logstash_relocatable_suffix }}"]
+    }
+
+    if "cassandra_gc_stoptheworld{{ cassandra_logstash_relocatable_suffix }}" in [tags] {
+      ruby {
+        code => "duration = Integer(event.get('duration').to_f*1000*1000);event.set('duration', duration)"
+      }
+    }
+
+    mutate {
+      replace => {
+        "host" => "{{ ansible_hostname }}"
+      }
+    }
+  }
+}

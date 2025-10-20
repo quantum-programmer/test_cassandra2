@@ -1,0 +1,92 @@
+- name: cassandra_restart
+  src: git@git.skbkontur.ru:ansible/cassandra_restart.git
+  scm: git
+
+- name: update_host
+  src: git@git.skbkontur.ru:DBaaS/ansible-dbaas/update_host.git
+  scm: git
+
+- name: reboot_host
+  src: git@git.skbkontur.ru:DBaaS/ansible-dbaas/reboot_host.git
+  scm: git
+
+- name: pandora_ssh
+  src: git@git.skbkontur.ru:ansible/pandora_ssh.git
+  scm: git
+
+- name: cassandra_users
+  src: git@git.skbkontur.ru:ansible/cassandra_users.git
+  scm: git
+
+- name: cassandra_repair
+  src: git@git.skbkontur.ru:ansible/cassandra_repair.git
+  scm: git
+
+- name: sd_daemon
+  src: git@git.skbkontur.ru:ansible/sd_daemon.git
+  scm: git
+
+- name: zabbix_agent_linux
+  src: git@git.skbkontur.ru:ansible/zabbix_agent_linux.git
+  scm: git
+
+- name: set_project_on_vmm
+  src: git@git.skbkontur.ru:DBaaS/ansible-dbaas/set_project_on_vmm.git
+  scm: git
+
+- name: vm
+  src: git@git.skbkontur.ru:ansible/vm.git
+  scm: git
+
+- name: cassandra_lucene_libs
+  src: git@git.skbkontur.ru:DBaaS/ansible-dbaas/cassandra_lucene_libs.git
+  scm: git
+
+- name: sd_daemon
+  src: git@git.skbkontur.ru:ansible/sd_daemon.git
+  scm: git
+
+- name: java
+  src: git@git.skbkontur.ru:ansible/java.git
+  scm: git
+
+- name: cassandra
+  src: git@git.skbkontur.ru:ansible/cassandra.git
+  scm: git
+
+- name: firewalld
+  src: git@git.skbkontur.ru:ansible/firewalld.git
+  scm: git
+
+- name: git
+  src: git@git.skbkontur.ru:ansible/git.git
+  scm: git
+
+- name: telegraf
+  src: git@git.skbkontur.ru:ansible/telegraf.git
+  scm: git
+
+- name: vector
+  src: git@git.skbkontur.ru:ansible/vector.git
+  scm: git
+
+- name: python
+  src: git@git.skbkontur.ru:DBaaS/ansible-dbaas/python.git
+  scm: git
+
+##---only for 3.11
+- name: diamond_server_location
+  src: git@git.skbkontur.ru:ansible/diamond_server_location.git
+  scm: git
+
+- name: cassandra_jmxtrans
+  src: git@git.skbkontur.ru:ansible/cassandra_jmxtrans.git
+  scm: git
+
+- name: cassandra_logstash
+  src: git@git.skbkontur.ru:ansible/cassandra_logstash.git
+  scm: git
+
+- name: diamond
+  src: git@git.skbkontur.ru:ansible/diamond.git
+  scm: git

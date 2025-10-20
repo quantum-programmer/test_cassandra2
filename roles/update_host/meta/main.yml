@@ -1,0 +1,13 @@
+galaxy_info:
+  author: Ivan Zalozhnykh
+  description: This role installs OS updates
+  company: SKB Kontur
+  license: private use
+  min_ansible_version: 2.6
+  platforms:
+    - name: CentOS
+      versions:
+        - 7
+  galaxy_tags: []
+
+dependencies: []

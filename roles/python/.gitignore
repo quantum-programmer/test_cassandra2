@@ -1,0 +1,8 @@
+roles
+remote_roles
+local_roles
+.idea
+.DS_Store
+.vscode
+.venv
+testing.md

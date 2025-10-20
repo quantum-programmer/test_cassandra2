@@ -1,0 +1,19 @@
+.base:
+  image: registry.kontur.host/library/exploitation/base_images/ansible5:latest
+  tags: [idevops, docker, kontur]
+
+tests:
+  extends: .base
+  before_script:
+    - '[[ -z "$VAULT_PASS" ]] && echo "Define VAULT_PASS environment variable" && exit 1'
+    - '[[ -z "$SSH_KEY" ]] && echo "Define SSH_KEY environment variable" && exit 1'
+  script:
+    - cd tests
+    - make
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "master"'
+      when: on_success  
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+      when: on_success
+    - when: manual
+  resource_group: no-parallel

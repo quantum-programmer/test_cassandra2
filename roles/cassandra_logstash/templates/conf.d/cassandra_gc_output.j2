@@ -1,0 +1,12 @@
+output {
+  if "cassandra_gc_stoptheworld{{ cassandra_logstash_relocatable_suffix }}" in [tags] {
+    statsd {
+      namespace => "{{ cassandra_gc_graphite_prefix }}.{{ cassandra_cluster_monitoring_alias }}"
+      timing => {
+        "GC.StopTheWorld" => "%{duration}"
+      }
+      host => "{{ cassandra_logstash_graphite_relay_host }}"
+      port => 8125
+    }
+  }
+}

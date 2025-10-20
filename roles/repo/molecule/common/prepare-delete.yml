@@ -1,0 +1,33 @@
+---
+# check mode не работает на Debian без установки python-apt!
+- name: Prepare
+  hosts: all
+  become: true
+  become_user: root
+  tasks:
+  - name: Debug
+    ansible.builtin.debug:
+      msg: "{{ ansible_distribution }} : {{ ansible_distribution_major_version }}"
+
+  - name: Install python-apt
+    ansible.builtin.apt:
+      update_cache: yes
+      name: "python-apt"
+    when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int < 11) or
+          (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int < 22)
+
+  - name: Install python3-apt
+    ansible.builtin.apt:
+      update_cache: yes
+      name: "python3-apt"
+    when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int >= 11) or
+          (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int >= 22)
+
+  - name: Install apt utils
+    ansible.builtin.apt:
+      update_cache: yes
+      name: apt-utils
+    when: ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int == 16
+
+  roles:
+    - name: repo

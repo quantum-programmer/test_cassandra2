@@ -1,0 +1,31 @@
+- name: debug
+  hosts: localhost
+  vars_files: vars.yml
+  module_defaults:
+    vmsapi_vm:
+      output:
+        trace: onerror
+        decision: yes
+    vmsapi_vm_state:
+      output:
+        trace: onerror
+    vmsapi_vm_info:
+      output:
+        trace: disable
+  tasks:
+  - import_role:
+      name: "{{ playbook_dir }}/.."
+  
+  - vmsapi_subscription_info:
+      api_url: "{{ vmsapi_url }}"
+      api_client_id: "{{ vmsapi_client_id }}"
+      api_client_secret: "{{ vmsapi_client_secret }}"
+    register: result
+
+  - debug:
+      var: result
+      
+  - copy: 
+      content: "{{ result }}" 
+      dest: "result.txt"
+    diff: no

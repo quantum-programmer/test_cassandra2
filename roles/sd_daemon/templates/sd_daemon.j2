@@ -1,0 +1,15 @@
+[Unit]
+Description=Service_Discovery_daemon{{ sd_daemon_relocatable_suffix }}
+After={{ sd_daemon_service_monitor_name }}
+
+[Service]
+User={{ sd_daemon_user }}
+Group={{ sd_daemon_group }}
+Type=simple
+ExecStartPre=/bin/sleep 30
+ExecStart=/opt/sd_daemon{{ sd_daemon_relocatable_suffix }}/sd_exec.sh
+Restart=on-failure
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

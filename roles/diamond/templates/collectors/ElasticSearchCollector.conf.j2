@@ -1,0 +1,11 @@
+enabled = {{ diamond_elasticsearch_enabled }}
+{% if diamond_elasticsearch_instances is defined %}
+instances = {{ diamond_elasticsearch_instances }}
+{% endif %}
+port = {{ diamond_elasticsearch_http_port }}
+path_prefix = {{ diamond_metrics_prefix }}.elasticsearch
+logstash_mode = {{ diamond_elasticsearch_logstash_mode }}
+metrics_whitelist = {{ diamond_elasticsearch_whitelist }}
+path = 
+stats = {{ diamond_elasticsearch_stats }}
+cluster = true

@@ -1,0 +1,19 @@
+- name: Установка обновлений на хост
+  hosts: db
+  become: true
+  roles:
+    - update_host
+
+- hosts: db
+  serial: 1
+  tasks:
+  - name:
+    ansible.builtin.set_fact:
+      current_hostname: "{{ ansible_ssh_host }}"
+
+- name: Аккуратная перезагрузка хоста
+  hosts: db
+  serial: 1
+  become: true
+  roles:
+    - reboot_host

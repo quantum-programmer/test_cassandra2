@@ -1,0 +1,9 @@
+- name: Виртуальные машины для кластера созданы или удалены
+  hosts: db
+  gather_facts: false
+  roles:
+  - role: vm
+
+# Для изменения CPU RAM запускать так:
+# ansible-playbook -i inventories/Staging_Merlin hosting.yml --diff -l srs-es-mrln03 -e "vm_allow_reboot=true"
+# С лимитом, чтобы не вырубить сразу все виртуалки кластера

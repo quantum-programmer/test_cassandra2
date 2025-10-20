@@ -1,0 +1,9 @@
+---
+ - name: Install zabbix agent linux
+   hosts: all
+   remote_user: novikov.v
+   become: true
+   become_method: sudo
+   become_user: root
+   roles:
+     - { role: zabbix_agent_linux, when: ansible_system == "Linux" }

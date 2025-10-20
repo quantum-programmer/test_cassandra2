@@ -1,0 +1,7 @@
+  - name: vmsapi
+    src: git@git.skbkontur.ru:ansible/vmsapi.git
+    scm: git
+
+  - name: vm_disk
+    src: git@git.skbkontur.ru:ansible/vm_disk.git
+    scm: git

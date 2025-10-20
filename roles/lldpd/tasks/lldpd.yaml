@@ -1,0 +1,17 @@
+- name: Install lldpd
+  ansible.builtin.package:
+    name: lldpd
+    state: present
+
+- name: start lldpd
+  ansible.builtin.service:
+    name: lldpd
+    enabled: yes
+    state: started
+
+- name: Update {{ lldpd_config_path_str }} file
+  ansible.builtin.template:
+    src: lldpd_conf.j2
+    dest: "{{ lldpd_config_path_str }}"
+  notify:
+    - restart lldpd

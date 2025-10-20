@@ -1,0 +1,238 @@
+triggers_gitlab_subproject_name: test
+triggers_gitlab_url: "https://git.skbkontur.ru/DBaaS/Cassandra/{{ triggers_gitlab_subproject_name }}-cassandra/blob/master/triggers.yml"
+trigger_watermark: "\n*This trigger is [manipulated by ansible]({{ triggers_gitlab_url }})*"
+trigger_cassandra_universal_dashboard: "[Общий дашборд](https://grafana.skbkontur.ru/d/HVhUHZgZk/dbaas-cassandra-universal?var-Project={{ trigger_project_name }})"
+trigger_project_name: TEST
+mute_start_hour: 9
+mute_start_minute: 0
+mute_end_hour: 23
+mute_end_minute: 0
+trigger_timezone_offset: -300
+
+moira_triggers:
+# Могилы
+  - id: '{{ trigger_project_name }}ProductionCassandraTombstones'
+    name: '{{ trigger_project_name }} Production Cassandra Tombstones'
+    targets:
+      - 'exclude(groupByNodes(DB.{{ trigger_project_name }}.Production.Cassandra.*.MAX*.ColumnFamily.*.*.TombstoneScannedHistogramAggregated.99thPercentile, "max", 4, 7, 8), "system")'
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    warn_value: 70000
+    error_value: 90000
+    ttl: 600
+    ttl_state: "DEL"
+    mute_new_metrics: true
+    desc: "🪦 99 процентиль количества томбстоунов, приходящихся на одно чтение.\n
+           По умолчанию кассандра заблокирует все запросы, для которых будет превышен лимит в 100k могил на одно чтение.\n
+           Для некоторых кластеров это значение настроено больше или меньше.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - '{{ trigger_project_tag }}'
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'critical'
+      - 'Tombstones'
+
+# GC
+  - id: '{{ trigger_project_name }}ProductionCassandraGC'
+    name: '{{ trigger_project_name }} Production Cassandra GC'
+    targets:
+      - 'aliasByNode(transformNull(movingAverage(DB.{{ trigger_project_name }}.Production.Cassandra.*.*.GC.StopTheWorld.sum, "5min"), 0), 4, 5)'
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    error_value: 5000000
+    trigger_type: rising
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "🗑️ Агрегированное за 5 минут количество `gc.StopTheWorld` — время, которое приложение было полностью остановлено, пока работает сборка мусора.\n
+           Если время `gc.StopTheWorld` выросло, стоит проверить, в порядке ли кластер.\n
+           Если кластер не нагружен, GC происходит редко, то метрики разрежены и возможны NODATA.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - '{{ trigger_project_tag }}'
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'normal'
+      - 'GC'
+
+# Летенси
+  - id: '{{ trigger_project_name }}ProductionCassandraReadLatency'
+    name: '{{ trigger_project_name }} Production Cassandra Read Latency'
+    targets:
+      - "groupByNode(movingAverage(DB.{{ trigger_project_name }}.Production.Cassandra.*.*.ClientRequest.Read.Latency.99thPercentile, '5min'), 4, 'max')"
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    error_value: 600000
+    trigger_type: rising
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "📖 99 процентиль времени чтения из кластера за 5 минут.\n
+           Если сработал триггер, то какая то нода начала тупить на чтение, пора смотреть на её логи.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - '{{ trigger_project_tag }}'
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'critical'
+      - 'ReadLatency'
+
+# Недоступность нод
+  - id: '{{ trigger_project_name }}ProductionCassandraNodesDown'
+    name: '{{ trigger_project_name }} Production Cassandra Nodes Down'
+    targets:
+      - 'groupByNode(movingAverage(DB.{{ trigger_project_name }}.Production.Cassandra.*.*.DownEndpointCount.DownEndpointCount, "2min"), 4, "maxSeries")'
+    warn_value: 1
+    error_value: 2
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "🔥 Каждая нода сообщает, сколько по ее мнению других нод в кластере упало.\n
+           Мы берем максимальное значение для каждого кластера и следим, чтобы оно было как можно ближе к нулю.\n
+           Может срабатывать, если на ноде длинный gc, в таком случае состояние вернется в OK в течение 10 минут.\n
+           Смотри `nodetool status -r`.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - '{{ trigger_project_tag }}'
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'critical'
+      - 'NodeDown'
+
+  - id: '{{ trigger_project_name }}TestingCassandraNodesDown'
+    name: '{{ trigger_project_name }} Testing Cassandra Nodes Down'
+    targets:
+      - 'groupByNode(movingAverage(DB.{{ trigger_project_name }}.{Testing,LoadTesting}.Cassandra.*.*.DownEndpointCount.DownEndpointCount, "2min"), 4, "maxSeries")'
+    warn_value: 1
+    error_value: 2
+    ttl: 1800
+    ttl_state: "OK"
+    desc: "🔥 Каждая нода сообщает, сколько по ее мнению других нод в кластере упало.\n
+           Мы берем максимальное значение для каждого кластера и следим, чтобы оно было как можно ближе к нулю.\n
+           Может срабатывать, если на ноде длинный gc, в таком случае состояние вернется в OK в течение 10 минут.\n
+           Смотри `nodetool status -r`.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - '{{ trigger_project_tag }}'
+      - 'Cassandra'
+      - 'Testing'
+      - 'dbaas'
+      - 'critical'
+      - 'NodeDown'
+
+# Очередь на компакшен
+  - id: '{{ trigger_project_name }}ProductionCompactionPendingTasksByTable'
+    name: '{{ trigger_project_name }} Production Compaction Pending Tasks By Table'
+    targets:
+      - 'aliasByNode(movingAverage(exclude(DB.{{ trigger_project_name }}.Production.Cassandra.*.*.Compaction.PendingTasksByTableName.Value.*.*, "system"), "30min"), 4, 5, 9, 10)'
+    warn_value: 40
+    error_value: 50
+    ttl: 600
+    ttl_state: "DEL"
+    mute_new_metrics: true
+    desc: "🧩 Следим за количеством компакшнов висящих в ожидании для каждой таблицы.\n
+           Если их становится слишком много, это может свидетельствовать о высокой нагрузке на сервер.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'critical'
+      - 'Compaction'
+
+# Количество сстейблов в таблицах
+  - id: '{{ trigger_project_name }}ProductionSstablesCountByTable'
+    name: '{{ trigger_project_name }} Production SSTables Count By Table'
+    targets:
+      - 'aliasByNode(exclude(DB.{{ trigger_project_name }}.Production.Cassandra.*.*.ColumnFamily.*.*.LiveSSTableCount.Value, "system"), 4, 5, 7, 8)'
+    warn_value: 1300
+    error_value: 2000
+    ttl: 600
+    ttl_state: "DEL"
+    mute_new_metrics: true
+    desc: "📈 Следим за количеством SSTables для каждой таблицы.\n
+           Если их становится слишком много, кассандра начинает плохо работать и не сможет запуститься после остановки.\n
+           Такое может случиться, если:\n
+           - выключен автокомпакшен ⇒ нужно включить автокомпакшен\n
+           - стратегия компакшена Leveled и размер сстейбла выбран слишком маленьким ⇒ изменить размер сстейбла\n
+           Нельзя перезапускать ноду, пока метрика не придёт в OK\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'critical'
+      - 'SSTablesCount'
+
+
+# Недоступность на запись или чтение кластера
+  - id: '{{ trigger_project_name }}ProductionReadUnavailables'
+    name: '{{ trigger_project_name }} Production Read Unavailables'
+    targets:
+      - 'groupByNode(scale(DB.{{ trigger_project_name }}.Production.Cassandra.*.*.ClientRequest.Read.Unavailables.OneMinuteRate, 10), 4, "max")'
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    error_value: 1
+    trigger_type: rising
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "❌ Чтение из кластера недоступно.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - '{{ trigger_project_tag }}'
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'critical'
+      - 'Unavailables'
+
+  - id: '{{ trigger_project_name }}ProductionWriteUnavailables'
+    name: '{{ trigger_project_name }}Production Write Unavailables'
+    targets:
+      - 'groupByNode(scale(DB.{{ trigger_project_name }}.Production.Cassandra.*.*.ClientRequest.Write.Unavailables.OneMinuteRate, 10), 4, "max")'
+    start_hour: '{{ mute_start_hour }}'
+    start_minute: '{{ mute_start_minute }}'
+    end_hour: '{{ mute_end_hour }}'
+    end_minute: '{{ mute_end_minute }}'
+    timezone_offset: '{{ trigger_timezone_offset }}'
+    error_value: 1
+    trigger_type: rising
+    ttl: 1800
+    ttl_state: "OK"
+    mute_new_metrics: true
+    desc: "❌ Запись в кластер недоступна.\n
+           {{ trigger_cassandra_universal_dashboard }}
+           {{ trigger_watermark }}"
+    tags:
+      - '{{ trigger_project_tag }}'
+      - 'Cassandra'
+      - 'Production'
+      - 'dbaas'
+      - 'critical'
+      - 'Unavailables'

@@ -1,0 +1,2 @@
+graphite_relay_host: 127.0.0.1
+graphite_relay_port: 2003

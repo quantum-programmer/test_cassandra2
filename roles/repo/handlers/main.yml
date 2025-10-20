@@ -1,0 +1,6 @@
+---
+- name: Clean yum metadata
+  ansible.builtin.command: yum clean metadata
+  register: repo_yum_output
+  changed_when: true
+  listen: yum_clean_metadata

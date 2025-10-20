@@ -1,0 +1,10 @@
+---
+# https://docs.ansible.com/ansible-lint/rules/default_rules.html
+parseable: true
+use_default_rules: true
+exclude_paths:
+  - molecule/
+skip_list:
+  - name[template]
+  - schema[meta]
+  - "702"

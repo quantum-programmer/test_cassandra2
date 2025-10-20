@@ -1,0 +1,31 @@
+- name: Выполение relocatesstable
+  hosts: db
+  serial: 1
+  tasks:
+    - name: disableautocompaction
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} disableautocompaction"
+      register: result
+
+    - name: save current concurrent compactors value
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} getconcurrentcompactors | grep -o '[[:digit:]]*'"
+      register: concurrentcompactors
+      changed_when: false
+
+    - name: set compactors to 1
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} setconcurrentcompactors 1"
+      register: result
+
+    - name: "relocatesstables {{ ks }}.{{ tbl }}"
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} relocatesstables {{ ks }} {{ tbl }}"
+      register: result
+
+    - name: set compactors to default
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} setconcurrentcompactors {{ concurrentcompactors.stdout }}"
+      register: result
+
+    - name: enableautocompaction
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix | default('') }} enableautocompaction"
+      register: result
+
+    - ansible.builtin.debug:
+        msg: "{{ result.stdout }}"

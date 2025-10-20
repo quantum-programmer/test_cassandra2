@@ -1,0 +1,75 @@
+- name: Install Telegraf via repository
+  when:
+    - not telegraf_package_is_dep
+    - ((ansible_distribution == "Debian" and ansible_distribution_major_version | int <= 9) or
+      (ansible_distribution == "Ubuntu" and ansible_distribution_major_version | int < 20))
+  block:
+    - name: "[ {{ ansible_distribution }} - For older versions (Ubuntu <= 18, or Debian <= 9) ] Remove old InfluxData GPG signing key"
+      apt_key:
+        url: "{{ telegraf_base_url }}/influxdb.key"
+        state: absent
+      ignore_errors: true
+
+    - name: "[ {{ ansible_distribution }} - For older versions (Ubuntu <= 18, or Debian <= 9) ] Remove old InfluxData GPG signing key from global keyring"
+      apt_key:
+        url: "{{ telegraf_base_url }}/influxdata-archive_compat.key"
+        keyring: "/etc/apt/trusted.gpg"
+        state: absent
+
+    - name: "[ {{ ansible_distribution }} - For older versions (Ubuntu <= 18, or Debian <= 9) ] Install old InfluxData GPG signing key"
+      apt_key:
+        url: "{{ telegraf_base_url }}/influxdata-archive_compat.key"
+        keyring: "{{ telegraf_apt_keyring_directory }}/influxdata-archive_compat.gpg"
+        state: present
+
+    - name: "[ {{ ansible_distribution }} - For older versions (Ubuntu <= 18, or Debian <= 9) ] Delete InfluxData repository"
+      file:
+        path: /etc/apt/sources.list.d/{{ telegraf_apt_source_file }}.list
+        state: absent
+      when: telegraf_nexus_repo
+
+    - name: "[ {{ ansible_distribution }} - For older versions (Ubuntu <= 18, or Debian <= 9) ] Add InfluxData repository"
+      apt_repository:
+        filename: "{{ telegraf_apt_source_file }}"
+        repo: 'deb {{ telegraf_base_url }}/debian {{ telegraf_install_version }} main'
+        update_cache: true
+        state: present
+
+- name: "[ {{ ansible_distribution }} ] Install Telegraf via repository"
+  when:
+    - not telegraf_package_is_dep
+    - ((ansible_distribution == "Debian" and ansible_distribution_major_version | int >= 10) or
+      (ansible_distribution == "Ubuntu" and ansible_distribution_major_version | int >= 20))
+  block:
+    - name: "[ {{ ansible_distribution }} - For newer OS releases (Ubuntu >= 20, or Debian >= 10) ] Install InfluxData GPG signing key"
+      apt_key:
+        url: "{{ telegraf_base_url }}/influxdata-archive.key"
+        keyring: "{{ telegraf_apt_keyring_directory }}/influxdata-archive.gpg"
+        state: present
+
+    - name: "[ {{ ansible_distribution }} - For newer OS releases (Ubuntu >= 20, or Debian >= 10) ] Delete InfluxData repository"
+      file:
+        path: /etc/apt/sources.list.d/{{ telegraf_apt_source_file }}.list
+        state: absent
+      when: telegraf_nexus_repo
+
+    - name: "[ {{ ansible_distribution }} - For newer OS releases (Ubuntu >= 20, or Debian >= 10) ] Add InfluxData repository"
+      apt_repository:
+        filename: "{{ telegraf_apt_source_file }}"
+        repo: 'deb [signed-by={{ telegraf_apt_keyring_directory }}/influxdata-archive.gpg] {{ telegraf_base_url }}/debian {{ telegraf_install_version }} main'
+        update_cache: true
+        state: present
+
+- name: "[ {{ ansible_distribution }} ] Install Telegraf packages via repository"
+  apt:
+    name: "{{ telegraf_package_name }}"
+    state: "{{ telegraf_package_state }}"
+    update_cache: true
+  when: not telegraf_package_is_dep
+
+- name: "[ {{ ansible_distribution }} ] Install Telegraf packages via direct link"
+  apt:
+    deb: "{{ telegraf_package_name }}"
+  when:
+    - telegraf_package_is_dep
+    - telegraf_package_state == "present"

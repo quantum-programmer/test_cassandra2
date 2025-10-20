@@ -1,0 +1,22 @@
+# Project
+project_name: "TEST"
+project_billing_name: dbaas
+
+# Java
+java_vendor: "openjdk"
+java_version: 8
+java_type: "jdk"
+
+# Firewall
+firewalld_enable: true
+
+# for common from ansible
+common_ntp_server_status: false
+
+graphite_annotations_uri: https://graphite.skbkontur.ru/events/events
+
+# Moira
+trigger_project_tag: "{{ project_name }}"
+
+## Slack notification
+cassandra_restart_slack_notifications_on: False

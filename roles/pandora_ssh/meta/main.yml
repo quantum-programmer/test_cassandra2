@@ -1,0 +1,30 @@
+galaxy_info:
+  role_name: pandora_ssh
+  namespace: kontur
+  author: 'Эксплуатация инструментов киберзащиты'
+  description: 'Install pandora-ssh - access control for linux hosts'
+  support_chat: '#pandora_support'
+  template_version: 1.0
+  company: SKB Kontur
+  license: Private use
+  min_ansible_version: 2.9
+  platforms:
+    - name: Ubuntu
+      versions:
+        - 2204
+        - 2004
+        - 1804
+    - name: Debian
+      versions:
+        - 12
+        - 11
+        - 10
+    - name: RedHat
+      versions:
+        - 9
+        - 8
+  galaxy_tags:
+    - pandora_ssh
+    - pandora-ssh
+
+dependencies: []

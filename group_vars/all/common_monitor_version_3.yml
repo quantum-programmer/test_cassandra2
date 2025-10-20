@@ -1,0 +1,336 @@
+vector_log_to_metric_cassandra_v3:
+  sources:
+    - name: cassandra_gc_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: file
+        include:
+          - "/var/log/cassandra{{ cassandra_relocatable_suffix }}/gc.log.*.current"
+        host_key: "host"
+        start_at_beginning: true
+        multiline:
+          start_pattern: '^\d+-\d+-\d+T\d+:\d+:\d+.\d+\+\d+: \d+.\d+: T'
+          mode: "halt_before"
+          condition_pattern: '^\d+-\d+-\d+T\d+:\d+:\d+.\d+\+\d+: \d+.\d+: T'
+          timeout_ms: 1000
+
+  transforms:
+    - name: cassandra_gc_remap_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: "remap"
+        drop_on_error: true
+        inputs:
+          - cassandra_gc_{{ cassandra_cluster_monitoring_alias }}
+        source: |
+          . |= parse_regex!(.message, r'^(?P<timestamp>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}.\d+\+\d+).*Total time for which application threads were stopped: (?P<duration_raw>\d+.\d+)(?P<message>.*) ')
+          .duration = to_float!(.duration_raw)*1000000
+          del(.file)
+          del(.source_type)
+          del(.message)
+
+    - name: cassandra_gc_log_to_metric_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: "log_to_metric"
+        inputs:
+          - cassandra_gc_remap_{{ cassandra_cluster_monitoring_alias }}
+        metrics:
+          - type: "gauge"
+            field: "duration"
+            name: "duration"
+
+    - name: cassandra_gc_aggregate_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: "aggregate"
+        inputs:
+          - cassandra_gc_log_to_metric_{{ cassandra_cluster_monitoring_alias }}
+        interval_ms: 10_000
+
+  sinks:
+    - name: cassandra_statsd_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: statsd
+        inputs:
+          - cassandra_gc_aggregate_{{ cassandra_cluster_monitoring_alias }}
+        address: "{{ graphite_relay_host }}:{{ graphite_relay_statsd_port }}"
+        namespace: "{{ cassandra_monitoring_metrics_prefix }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}.{{ ansible_hostname.split('.')[0] }}.GC.StopTheWorld"
+        mode: "tcp"
+
+vector_log_to_elk_cassandra_v3:
+  sources:
+    - name: cassandra_logs_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: file
+        include:
+          - "/var/log/cassandra{{ cassandra_relocatable_suffix }}/system.log"
+        read_from: "end"
+        multiline:
+          start_pattern: '^\[A-Z\]*'
+          mode: "halt_before"
+          condition_pattern: '^\[A-Z\]*'
+          timeout_ms: 1000
+
+  transforms:
+    - name: cassandra_logs_remap_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: "remap"
+        drop_on_error: true
+        inputs:
+          - cassandra_logs_{{ cassandra_cluster_monitoring_alias }}
+        source: |
+          . |= parse_regex!(.message, r'(?m)^(?P<level>\w+) {1,}\[(?P<threadName>[0-9a-zA-Z_\/\.:-[[:space:]]*)\] (?P<timestamp>\d{4}-\d{2}-\d{2}\s\d{2}:\d{2}:\d{2},\d{3}) (?P<processName>[0-9a-zA-Z_]*).java:(?P<processId>\d+) - (?P<message>(.|\n)*)')
+          .timestamp = replace(.timestamp, ",", ".")
+          .@timestamp = parse_timestamp!(del(.timestamp), format: "%F %T%.3f")
+          .service = "cassandra"
+          .log.file.path = del(.file)
+          .project = "{{ vector_project }}"
+          .subproject = "{{ vector_subproject }}"
+          .environment = "{{ vector_environment }}"
+          .cluster = "{{ cassandra_cluster_monitoring_alias }}"
+          del(.source_type)
+
+  sinks:
+    - name: cassandra_http_{{ cassandra_cluster_monitoring_alias }}
+      config:
+        type: http
+        inputs:
+          - cassandra_logs_remap_{{ cassandra_cluster_monitoring_alias }}
+        uri: "https://elk-relay3.skbkontur.ru:443/logs/{{ vector_elk_relay_index }}"
+        method: "post"
+        compression: "none"
+        encoding.codec: "json"
+        framing.method: "newline_delimited"
+        request.headers:
+          Authorization: "ELK {{ vector_elk_relay_authorization_key }}"
+
+
+cassandra_monitoring_telegraf_config_files_v3:
+  - name: "cassandra_{{ cassandra_cluster_monitoring_alias }}"
+    config:
+      inputs:
+        - jolokia2_agent:
+            urls: ["http://localhost:{{ cassandra_jolokia_port }}/jolokia"]
+            # username = ""
+            # password = ""
+            name_prefix: "cassandra_"
+            tagexclude: ["jolokia_agent_url"]
+            # Малоэффективные метрики. Лучше использовать perSecond() или аналогичные. Зато graphite меньше грузится.
+            fielddrop: ["*EventType", "*FifteenMinuteRate", "*FiveMinuteRate", "*MeanRate",
+                        "*RateUnit", "*LatencyUnit", "*50thPercentile", "*75thPercentile",
+                        "*98thPercentile", "*999thPercentile", "*Min", "*Mean", "*Max", "*StdDev"]
+#--JAVA--
+        - jolokia2_agent.metric:
+            name: "java_runtime"
+            mbean: "java.lang:type=Runtime"
+            paths: ["Uptime"]
+        - jolokia2_agent.metric:
+            name: "java_memory"
+            mbean: "java.lang:type=Memory"
+            paths: ["HeapMemoryUsage", "NonHeapMemoryUsage", "ObjectPendingFinalizationCount"]
+        - jolokia2_agent.metric:
+            name: "java_garbage_collector"
+            mbean: "java.lang:name=*,type=GarbageCollector"
+            paths: ["CollectionTime", "CollectionCount"]
+            tag_keys: ["name"]
+        - jolokia2_agent.metric:
+            name: "java_last_garbage_collection"
+            mbean: "java.lang:name=*,type=GarbageCollector"
+            paths: ["LastGcInfo/duration", "LastGcInfo/GcThreadCount", "LastGcInfo/memoryUsageAfterGc"]
+        - jolokia2_agent.metric:
+            name: "java_threading"
+            mbean: "java.lang:type=Threading"
+            paths: ["TotalStartedThreadCount", "ThreadCount", "DaemonThreadCount", "PeakThreadCount"]
+        - jolokia2_agent.metric:
+            name: "java_memory_pool"
+            mbean: "java.lang:name=*,type=MemoryPool"
+            paths: ["Usage", "PeakUsage", "CollectionUsage"]
+            tag_keys: ["name"]
+#--TABLE--
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=ReadLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "ReadLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=WriteLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "WriteLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CoordinatorReadLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CoordinatorReadLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CoordinatorWriteLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CoordinatorWriteLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CoordinatorReadSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CoordinatorReadSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=DroppedMutations,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "DroppedMutations."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=LocalReadSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "LocalReadSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=MaxPartitionSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "MaxPartitionSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=MeanPartitionSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "MeanPartitionSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=MinPartitionSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "MinPartitionSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=OldVersionSSTableCount,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "OldVersionSSTableCount."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=PercentRepaired,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "PercentRepaired."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=RangeLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "RangeLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=ReadRepairRequests,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "ReadRepairRequests."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=SSTablesPerReadHistogram,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "SSTablesPerReadHistogram."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=SnapshotsSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "SnapshotsSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=TombstoneScannedHistogram,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "TombstoneScannedHistogram."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=TotalDiskSpaceUsed,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "TotalDiskSpaceUsed."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=LiveSSTableCount,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "LiveSSTableCount."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=PendingCompactions,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "PendingCompactions."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=EstimatedPartitionCount,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "EstimatedPartitionCount."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CasProposeLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CasProposeLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CasPrepareLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CasPrepareLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CasCommitLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CasCommitLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CompressionRatio,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CompressionRatio."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=CoordinatorScanLatency,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "CoordinatorScanLatency."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=IndexSummaryOffHeapMemoryUsed,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "IndexSummaryOffHeapMemoryUsed."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=MemtableLiveDataSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "MemtableLiveDataSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=MemtableOffHeapSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "MemtableOffHeapSize."
+        - jolokia2_agent.metric:
+            name: "Table"
+            mbean: "org.apache.cassandra.metrics:keyspace=*,name=MemtableOnHeapSize,scope=*,type=Table"
+            tag_keys: ["keyspace", "scope"]
+            field_prefix: "MemtableOnHeapSize."
+#--CLIENT REQUEST--
+        - jolokia2_agent.metric:
+            name: "ClientRequest"
+            mbean: "org.apache.cassandra.metrics:name=*,scope=*,type=ClientRequest"
+            tag_keys: ["name", "scope"]
+#--COMPACTION--
+        - jolokia2_agent.metric:
+            name: "Compaction"
+            mbean: "org.apache.cassandra.metrics:name=*,type=Compaction"
+            tag_keys: ["name"]
+#--THREADPOOL--
+        - jolokia2_agent.metric:
+            name: "ThreadPools"
+            mbean: "org.apache.cassandra.metrics:name=*,path=*,scope=*,type=ThreadPools"
+            tag_keys: ["name", "path", "scope"]
+#--THREADCOUNT--
+        - jolokia2_agent.metric:
+            name: "ThreadCount"
+            mbean: "java.lang:type=Threading"
+            paths: ["ThreadCount"]
+#--NODEDOWN--
+        - jolokia2_agent.metric:
+            name: "DownEndpointCount"
+            mbean: "org.apache.cassandra.net:type=FailureDetector"
+            paths: ["DownEndpointCount"]
+#--CLIENT--
+        - jolokia2_agent.metric:
+            name: "Client"
+            mbean: "org.apache.cassandra.metrics:name=*,type=Client"
+            tag_keys: ["name"]
+#--STORAGE--
+        - jolokia2_agent.metric:
+            name: "Storage"
+            mbean: "org.apache.cassandra.metrics:name=*,type=Storage"
+            tag_keys: ["name"]
+#--DROPPEDMESSAGE--
+        - jolokia2_agent.metric:
+            name: "DroppedMessage"
+            mbean: "org.apache.cassandra.metrics:name=Dropped,scope=*,type=DroppedMessage"
+            tag_keys: ["scope"]

@@ -1,0 +1,16 @@
+# пароль по умолчанию для пользователя по умолчанию
+cassandra_superuser_pass: cassandra
+###Пример переменных для создания или изменения пользователей
+###cassandra_users:
+###  - login: vault_user1
+###    password: vault_pass_user1
+###  - login: !vault |
+###      $ANSIBLE_VAULT;1.1;AES256
+###      62386666653766373839653062366133646562316261353765356438636465353437353632333932
+###    password: !vault |
+###      $ANSIBLE_VAULT;1.1;AES256
+###      62386666653766373839653062366133646562316261353765356438636465353437353632333932
+
+###
+###cassandra_drop_users:
+###  - vault_user2

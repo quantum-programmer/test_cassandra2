@@ -1,0 +1,42 @@
+- name: create directory 'hercules-jars'
+  file:
+    path: /usr/share/logstash/logstash-core/lib/hercules-jars
+    state: directory
+    mode: 0755
+  notify: restart logstash
+
+- name: download hercules-elk-adapter.jar
+  uri:
+    url: "{{ logstash_hercules_elk_adapter_url }}"
+    dest: "/usr/share/logstash/logstash-core/lib/hercules-jars/{{ logstash_hercules_elk_adapter_file }}"
+    creates: "/usr/share/logstash/logstash-core/lib/hercules-jars/{{ logstash_hercules_elk_adapter_file }}"
+  notify: restart logstash
+
+- name: make symlink for hercules-elk-adapter.jar
+  file:
+    src: "/usr/share/logstash/logstash-core/lib/hercules-jars/{{ logstash_hercules_elk_adapter_file }}"
+    dest: /usr/share/logstash/logstash-core/lib/hercules-jars/hercules-elk-adapter.jar
+    state: link
+    force: yes
+  notify: restart logstash
+
+- name: copy client.rb
+  copy:
+    src: client.rb
+    dest: '/usr/share/logstash/vendor/bundle/jruby/2.3.0/gems/manticore-0.6.4-java/lib/manticore/client.rb'
+    mode: 0644
+  notify: restart logstash
+
+- name: copy hercules.rb
+  copy:
+    src: hercules.rb
+    dest: '/usr/share/logstash/logstash-core/lib/logstash/hercules.rb'
+    mode: 0644
+  notify: restart logstash
+
+- name: copy http.rb
+  copy:
+    src: http.rb
+    dest: '/usr/share/logstash/vendor/bundle/jruby/2.3.0/gems/logstash-output-http-5.2.4/lib/logstash/outputs/http.rb'
+    mode: 0644
+  notify: restart logstash

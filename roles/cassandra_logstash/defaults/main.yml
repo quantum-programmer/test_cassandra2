@@ -1,0 +1,50 @@
+logstash_version: 6
+logstash_package_name: logstash-6.6.1
+logstash_jvm_xms: "{{ '256m' if ansible_virtualization_role != 'host' else '512m' }}"
+logstash_jvm_xmx: "{{ '256m' if ansible_virtualization_role != 'host' else '512m' }}"
+logstash_heap_dump_enabled: false
+logstash_user: logstash
+logstash_group: logstash
+logstash_nice: 19
+logstach_exclude_from_rsyslog: True
+
+##hercules patch
+logstash_enable_hercules: True
+logstash_hercules_elk_adapter_url: 'https://nexus.kontur.host/repository/kontur-maven-snapshots/ru/kontur/vostok/hercules/legacy/hercules-elk-adapter/0.31.0-SNAPSHOT/hercules-elk-adapter-0.31.0-20191125.123226-1.jar'
+logstash_hercules_elk_adapter_file: "{{ logstash_hercules_elk_adapter_url.split('/')[-1] }}"
+##logstash config
+logstash_enable_log_from_file: True
+logstash_cassandra_add_fields:
+  - { name: cluster, value: "{{ cassandra_cluster_monitoring_alias }}" }
+  - { name: project, value: DBaaS }
+  - { name: subproject, value: "{{ project_name }}" }
+  - { name: service, value: "cassandra" }
+  - { name: environment, value: "{{ environment_type }}" }
+logstash_syslog_add_fields:
+  - { name: project, value: DBaaS }
+  - { name: subproject, value: "{{ project_name }}" }
+  - { name: service, value: "system" }
+  - { name: environment, value: "{{ environment_type }}" }
+
+##plugins for logstash
+logstash_enable_plugins: True
+logstash_enable_kontur_plugins: False
+logstash_install_plugins:
+  - logstash-input-beats
+  - logstash-filter-multiline
+  - logstash-output-statsd
+
+##set collected log level
+cassandra_logstash_log_level: "system"
+cassandra_logstash_ignore_thrift: True
+cassandra_logstash_ignore_repair: True
+cassandra_logstash_relocatable_suffix: "{{ cassandra_relocatable_suffix | default('') }}"
+
+##output var for hercules
+logstash_hercules_stream: ##define in inventory!!
+logstash_hercules_url: "https://hercules.skbkontur.ru:6306/stream/send?stream={{ logstash_hercules_stream }}"
+logstash_cassandra_hercules_index: "{{ elk_prefix }}-cassandra-system-log"
+hercules_api_key: ##define in inventory!!
+logstash_syslog_hercules_index: "{{ elk_prefix }}-syslog"
+logstash_syslog_collect: True
+cassandra_logstash_graphite_relay_host: "graphite-relay.skbkontur.ru"

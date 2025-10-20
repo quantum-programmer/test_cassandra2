@@ -1,0 +1,14 @@
+- name: be sure curl is installed
+  yum:
+    name: curl
+    state: present
+
+- name: copy annotation script
+  template:
+    src: "{{ cassandra_annotation_script_name }}.j2"
+    dest: "{{ cassandra_annotation_script_path }}/{{ cassandra_annotation_script_name}}"
+    owner: cassandra
+    group: cassandra
+    mode: 0744
+  tags:
+    - config

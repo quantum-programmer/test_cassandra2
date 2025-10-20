@@ -1,0 +1,11 @@
+---
+- name: "Define version Ubuntu - {{ ansible_distribution_major_version }}"
+  ansible.builtin.set_fact: 
+      repo_ubuntu_path: "{{ repo_ubuntu_sources_after_ubuntu24_path if ansible_distribution_major_version >= '24' else repo_ubuntu_sources_before_ubuntu24_path }}"  
+
+- name: Replace original mirror to kontur mirror
+  ansible.builtin.replace:
+    path: "{{ repo_ubuntu_path }}"
+    regexp: "{{ item.repo_ubuntu_mirror_original }}"
+    replace: "{{ item.repo_ubuntu_mirror_kontur }}"
+  with_items: "{{ repo_ubuntu_mirror_initial }}"

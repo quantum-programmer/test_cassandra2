@@ -1,0 +1,30 @@
+---
+- name: Set ansible python interpretator for centos8 or ubuntu 22
+  set_fact:
+    ansible_python_interpretator: '/usr/bin/python3'
+  when: ansible_distribution_version == '8' or ansible_distribution_version == '22.04'
+
+- name: Zabbix server or proxy choice from domain
+  set_fact:
+    zabbix_server: "{{ zabbix_server_list[ansible_domain | lower] | default( zabbix_server_default ) }}"
+    zabbix_serveractive: "{{ zabbix_serveractive_list[ansible_domain | lower] | default( zabbix_serveractive_default ) }}"
+
+- name: Install role
+  block:
+    - include_tasks: install_os/install_centos.yml
+      when: ansible_distribution|lower == "centos" or ansible_distribution|lower == "almalinux"
+
+    - include_tasks: install_os/install_deb.yml
+      when: ansible_distribution|lower == "ubuntu" or ansible_distribution|lower == "debian"
+
+    - include_tasks: prepare.yml
+
+    - include_tasks: config_and_start.yml
+  when: ansible_virtualization_role == "host"
+
+- name: Send virtual machine message
+  debug:
+    msg: "Skipping role on virtual machine"
+  when: ansible_virtualization_role != "host"
+
+- include_tasks: complete.yml

@@ -1,0 +1,40 @@
+## REQUIRED PARAMETERS
+# vm_api_url: https://vms-test.kontur.host
+# vm_api_client_id: svc_lalala
+# vm_api_client_secret: svc_bababa
+# vm_subscription: Team-Standard-Testing
+# vm_image: Win-2019-DEV-100Gb
+# vm_configuration: Std-04C-04G
+# vm_network: XLT-Team
+
+## DEFINED PARAMETERS
+vm_name: '{{ inventory_hostname }}'
+vm_state: present
+vm_skip_check_connectivity: false
+vm_wait_connection_always: false
+vm_wait_dns_registration: 60
+vm_wait_sleep: 10
+vm_wait_timeout: 1200
+vm_output_trace: disable
+vm_output_decision: false
+
+## OPTIONAL PARAMETERS
+# vm_description: Node of MariaDB cluster
+# vm_project: Another project
+# nested_virtualization: True
+# vm_status: started
+# vm_disk_size: 200
+# vm_disk_autoresize: yes
+# vm_disk_ok_if_size_is_larger: yes
+# vm_disk_ok_if_diff_less_than_5Gb: yes
+# vm_admin_password: svc_bababa
+# vm_ssh_key: ssh-rsa ... lalala
+# vm_product_key: ba133c3d-2da9-4af7-9e62-196f00cd6470
+# vm_allow_create: yes
+# vm_allow_delete: no
+# vm_allow_reboot: no
+# vm_allow_recreate: no
+# vm_skip_subscription_compare: no
+# vm_skip_image_compare: no
+# vm_skip_configuration_compare: no
+# vm_skip_network_compare: no

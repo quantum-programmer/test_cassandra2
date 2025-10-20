@@ -1,0 +1,33 @@
+---
+- name: "[ Python3 - CentOS ] Remove conflict package"
+  package:
+    name: "{{ python_package_remove }}"
+    state: absent
+  when: python_package_remove
+
+- name: "[ Python3 - CentOS ] Installing Python packages"
+  package:
+    name: "{{ python3_package_install + python_package_install }}"
+    state: present
+  when:
+    - python3_package_install
+    - python_package_install
+
+- name: "[ Python3 - CentOS ] Update pip"
+  pip:
+    name: pip
+    state: latest
+    executable: pip3
+  vars:
+    ansible_python_interpreter: /bin/python3
+  when: python3_pip_version_output is not defined or
+      (python3_pip_version_output.stdout is defined and python3_pip_version_output.stdout is version_compare('20', '<'))
+
+- name: "[ Python3 - CentOS ] Installing pip packages"
+  pip:
+    name: "{{ python_pip_package_install }}"
+    state: present
+    executable: pip3
+  vars:
+    ansible_python_interpreter: /bin/python3
+  when: python_pip_package_install and python3_pip_version_output.stdout is defined

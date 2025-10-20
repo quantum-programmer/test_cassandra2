@@ -1,0 +1,129 @@
+- name: Общие настройки хоста
+  hosts: db
+  become: true
+  roles:
+     - java
+     - firewalld
+     - python
+  tags:
+    - cassandra
+
+- name: Настройка доступа через Пандору
+  hosts: db
+  become: true
+  roles:
+    - repo
+    - pandora_ssh
+  tags:
+    - pandora
+    - cassandra
+
+- name: Установка и настройка кассандры
+  hosts: db
+  become: true
+  roles:
+    - cassandra
+  tags:
+    - cassandra
+    - cassandra_config
+
+##--only for 3.11--
+- name: Установка и настройка мониторинга. Logstash
+  hosts: db
+  become: true
+  roles:
+    - cassandra_logstash
+  tags:
+    - logstash
+    - monitor
+
+- name: Установка и настройка мониторинга. Diamond
+  hosts: db
+  become: true
+  roles:
+    - diamond
+    - diamond_server_location
+  tags:
+    - diamond
+    - monitor
+
+- name: Настройка мониторинга. Jmxtrans
+  hosts: monitor
+  become: true
+  roles:
+    - cassandra_jmxtrans
+  tags:
+    - jmxtrans
+    - monitor
+
+##--only for 4.1--
+- name: Установка и настройка мониторинга. Telegraf
+  hosts: db
+  become: true
+  vars:
+    telegraf_additional_config_files: "{{ cassandra_monitoring_telegraf_config_files }}"
+  roles:
+    - telegraf
+  tags:
+    - telegraf
+    - monitor_c4
+
+- name: Установка и настройка мониторинга. Vector
+  hosts: db
+  become: true
+  vars:
+    vector_components_override: "{{ vector_components_cassandra }}"
+  roles:
+    - vector
+  tags:
+    - vector
+    - monitor_c4
+
+##-----
+
+- name: Настройка доступа к кассандре
+  hosts: db
+  become: true
+  roles:
+    - cassandra_users
+  tags:
+    - cassandra_users
+
+- name: Добавление кластера в Cassandra Reaper
+  hosts: db
+  become: true
+  roles:
+    - { role: cassandra_repair, when: cassandra_repair_reaper_host is defined }
+  tags:
+    - cassandra_repair
+
+- name: Упрваление снапшотами
+  hosts: db
+  become: true
+  tasks:
+  - name: Получить список снапшотов
+    ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} listsnapshots"
+    register: result
+    tags:
+      - list_snapshots
+  - ansible.builtin.debug:
+      msg: "{{ result.stdout }}"
+    tags:
+      - list_snapshots
+  - name: Удалить все снапшоты
+    ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} clearsnapshot"
+    register: result
+    tags:
+      - clear_snapshots
+  - ansible.builtin.debug:
+      msg: "{{ result.stdout }}"
+    tags:
+      - clear_snapshots
+
+- name: Добавление маяков SD
+  hosts: db
+  become: true
+  roles:
+    - sd_daemon
+  tags:
+    - sd_daemon

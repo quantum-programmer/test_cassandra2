@@ -1,0 +1,6 @@
+input {
+  file {
+    path => "/var/log/cassandra{{ cassandra_logstash_relocatable_suffix }}/gc.log.*.current"
+    tags => ["cassandra_gc{{ cassandra_logstash_relocatable_suffix }}"]
+  }
+}

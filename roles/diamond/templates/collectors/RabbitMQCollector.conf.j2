@@ -1,0 +1,7 @@
+enabled = {{ diamond_rabbitmq_enabled }}
+host = {{ diamond_rabbitmq_host }}
+path_prefix = {{ diamond_metrics_prefix }}.rabbitmq
+{% if diamond_rabbitmq_cluster %}
+cluster = true
+{% endif %}
+path =

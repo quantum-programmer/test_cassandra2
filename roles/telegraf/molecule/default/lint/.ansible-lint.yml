@@ -1,0 +1,10 @@
+### https://ansible-lint.readthedocs.io/en/latest/default_rules.html
+
+parseable: false
+quiet: false
+use_default_rules: true
+exclude_paths:
+  - molecule/
+skip_list:
+  - 'fqcn-builtins'
+  - name[template]

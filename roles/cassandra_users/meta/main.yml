@@ -1,0 +1,15 @@
+galaxy_info:
+  author: Yakovleva Anna
+  description: This role performs create, delete and modify users in cassandra
+  company: SKB Kontur
+  license: private use
+  min_ansible_version: 2.6
+  platforms:
+    - name: CentOS
+      versions:
+        - 7
+        - 8
+  galaxy_tags: []
+
+dependencies: []
+

@@ -1,0 +1,18 @@
+
+set_project_on_vmm_type: git # or bokrug
+
+set_project_on_vmm_work_path: /tmp
+set_project_on_vmm_git_server: git.skbkontur.ru
+set_project_on_vmm_vm_repo: DBaaS/billing-dbaas/vm-report
+set_project_on_vmm_projects_repo: sps/vm-billing-configs
+
+set_project_on_vmm_dictionary:
+  dev:
+    repo_file_name: dbaas-vm-report-dev
+  sys-msk:
+    repo_file_name: dbaas-vm-report-prod
+
+set_project_on_vmm_git_user_email: svc_dbaas_tc@skbkontur.ru
+set_project_on_vmm_git_user_name: "Для доступа к репозиториям агентов TC команды DBaaS"
+# set_project_on_vmm_git_user_email: svc_dbaas_git@skbkontur.ru
+# set_project_on_vmm_git_user_name: "svc_dbaas_git"

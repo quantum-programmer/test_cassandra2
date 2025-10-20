@@ -1,0 +1,57 @@
+---
+- name: "[ VALIDATE ] Check if the bokrug_client_id is defined"
+  fail:
+    msg: The bokrug_client_id is not set or is empty
+  when: bokrug_client_id is undefined
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: "[ VALIDATE ] Check if the bokrug_client_secret is defined"
+  fail:
+    msg: The bokrug_client_secret is not set or is empty
+  when: bokrug_client_secret is undefined
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: "[ BOKRUG ] Get a Bearer token"
+  uri:
+    url: "https://identity.kontur.ru/connect/token"
+    method: POST
+    body_format: form-urlencoded
+    body:
+      client_id: "{{ bokrug_client_id }}"
+      client_secret: "{{ bokrug_client_secret }}"
+      grant_type: "client_credentials"
+    return_content: yes
+    status_code: 200
+  register: _identity_response
+  no_log: true
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: "[ BOKRUG ] Get server projects from the Bokrug"
+  uri:
+    url: "https://bokrug.skbkontur.ru/api/v1/server-projects"
+    method: GET
+    headers:
+      Authorization: "Bearer {{ _identity_response.json.access_token }}"
+    return_content: yes
+    status_code: 200
+  when:
+    - _identity_response is not skipped
+    - _identity_response is not failed
+  register: _bokrug_response
+  no_log: true
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: "[ BOKRUG ] Checking the existence of the project {{ set_project_on_vmm_project_name }}"
+  assert:
+    that: "'{{ set_project_on_vmm_project_name }}' in _bokrug_response.json['items'] | map(attribute='name') | list"
+    fail_msg: "Проекта '{{ set_project_on_vmm_project_name }}' нет в Bokrug!"
+    success_msg: "Проект '{{ set_project_on_vmm_project_name }}' есть в Bokrug!"
+  when:
+    - _bokrug_response is not skipped
+    - _bokrug_response is not failed
+  delegate_to: 127.0.0.1
+  run_once: true

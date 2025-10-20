@@ -1,0 +1,4 @@
+---
+- name: Set completed role fact
+  set_fact:
+    "cassandra_jmxtrans_installed": True

@@ -1,0 +1,299 @@
+- name: be sure ansible state directory create
+  file:
+    path: "{{ ansible_state_path }}"
+    state: directory
+
+- name: be sure cassandra group exists
+  group:
+    name: cassandra
+    state: present
+    system: yes
+
+- name: be sure cassandra user exists
+  user:
+    name: cassandra
+    group: cassandra
+    state: present
+    system: yes
+    createhome: no
+
+- name: download tarball
+  get_url:
+    url: "{{ cassandra_download_url }}"
+    dest: "{{ ansible_state_path }}/cassandra{{ cassandra_version }}{{ cassandra_relocatable_suffix }}.tar.gz"
+    checksum: "{{ cassandra_download_checksum }}"
+  register: cassandra_install
+
+- name: clean old extraction directory
+  file:
+    path: "{{ ansible_state_path }}/cassandra{{ cassandra_version }}{{ cassandra_relocatable_suffix }}"
+    state: absent
+  when: cassandra_install.changed
+
+- name: be sure extraction directory exists
+  file:
+    path: "{{ ansible_state_path }}/cassandra{{ cassandra_version }}{{ cassandra_relocatable_suffix }}"
+    state: directory
+  when: cassandra_install.changed
+
+- name: extract tarball
+  command: tar xf cassandra{{ cassandra_version }}{{ cassandra_relocatable_suffix }}.tar.gz --directory cassandra{{ cassandra_version }}{{ cassandra_relocatable_suffix }} --strip-components 1
+  args:
+    chdir: "{{ ansible_state_path }}"
+  when: cassandra_install.changed
+
+- name: be sure /usr/share/cassandra... directory exists
+  file:
+    path: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}"
+    state: directory
+    owner: cassandra
+    group: cassandra
+
+- name: rsync install
+  command: rsync -r --delete --ignore-times cassandra{{ cassandra_version }}{{ cassandra_relocatable_suffix }}/ /usr/share/cassandra{{ cassandra_relocatable_suffix }}/
+  args:
+    chdir: "{{ ansible_state_path }}"
+  when: cassandra_install.changed
+
+- name: copy systemd cassandra script
+  template:
+    src: cassandra.relocatable.service.j2
+    dest: "/usr/lib/systemd/system/cassandra{{ cassandra_relocatable_suffix }}.service"
+  notify: update systemd
+
+- name: be sure systemd reloaded
+  meta: flush_handlers
+
+- name: create path for cqlshrc
+  file:
+    dest: "~/.cassandra{{ cassandra_relocatable_suffix }}"
+    mode: 0700
+    state: directory
+  when:
+    - cassandra_cqlshrc_relocatable_location
+
+- name: touch сqlshrc file
+  file:
+    dest: "~/.cassandra{{ cassandra_relocatable_suffix }}/cqlshrc"
+    mode: 0600
+    state: touch
+    modification_time: preserve
+    access_time: preserve
+  when:
+    - cassandra_cqlshrc_relocatable_location
+
+- name: copy custom nodetool script
+  template:
+    src: nodetool.relocatable.j2
+    dest: "/usr/bin/nodetool{{ cassandra_relocatable_suffix }}"
+    mode: 0755
+
+- name: install python3 yum packages
+  yum:
+    name:
+      - "python{{ python_version | replace('.', '') }}"
+      - "python{{ python_version | replace('.', '') }}-pip"
+    state: present
+  when: python_version >=3
+  ignore_errors: true
+
+- name: copy custom cqlsh script
+  template:
+    src: cqlsh.relocatable.j2
+    dest: "/usr/bin/cqlsh{{ cassandra_relocatable_suffix }}"
+    mode: 0755
+
+- name: be sure /var/run/cassandra... directory exists
+  file:
+    path: "/var/run/cassandra{{ cassandra_relocatable_suffix }}"
+    state: directory
+    owner: cassandra
+    group: cassandra
+
+- name: be sure systemd tmpfs.conf created
+  template:
+    src: tmpfs.conf.j2
+    dest: "/usr/lib/tmpfiles.d/cassandra{{ cassandra_relocatable_suffix }}.conf"
+  tags: config
+
+- name: be sure /var/log/cassandra... directory exists
+  file:
+    path: "/var/log/cassandra{{ cassandra_relocatable_suffix }}"
+    state: directory
+    owner: cassandra
+    group: cassandra
+
+- name: copy cassandra.yaml config
+  template:
+    src: "{{ cassandra_version }}/cassandra.yaml.j2"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/cassandra.yaml"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+  tags:
+    - config
+
+- name: copy cassandra-env.sh script
+  template:
+    src: "{{ cassandra_version }}/cassandra-env.sh.j2"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/cassandra-env.sh"
+    owner: cassandra
+    group: cassandra
+    mode: 0750
+  notify: restart cassandra
+  tags:
+    - config
+
+- name: copy cassandra-rackdc.properties
+  template:
+    src: "{{ cassandra_version }}/cassandra-rackdc.properties.j2"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/cassandra-rackdc.properties"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+  tags:
+    - config
+
+- name: copy jvm.options
+  template:
+    src: "{{ cassandra_version }}/jvm.options.j2"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/jvm.options"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+  when: cassandra_version.startswith('3.')
+  tags:
+    - config
+
+- name: copy jvm-server.options
+  template:
+    src: "{{ cassandra_version }}/jvm-server.options.j2"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/jvm-server.options"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+  when: cassandra_version.startswith('4.')
+  tags:
+    - config
+
+- name: copy jvm8-server.options
+  template:
+    src: "{{ cassandra_version }}/jvm8-server.options.j2"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/jvm8-server.options"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+  when: cassandra_version.startswith('4.')
+  tags:
+    - config
+
+- name: copy jvm11-server.options
+  template:
+    src: "{{ cassandra_version }}/jvm11-server.options.j2"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/jvm11-server.options"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+  when: cassandra_version.startswith('4.')
+  tags:
+    - config
+
+- name: be sure /etc/bash_completion.d directory exists
+  file:
+    path: /etc/bash_completion.d
+    state: directory
+    owner: root
+    group: root
+    mode: 0755
+  tags:
+    - config
+
+- name: copy nodetool bash-completion config
+  template:
+    src: nodetool_bash_completion.j2
+    dest: /etc/bash_completion.d/nodetool
+    owner: root
+    group: root
+  tags:
+    - config
+
+- name: remove hardcoded log path
+  lineinfile:
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/bin/cassandra"
+    regexp: '-Dcassandra\.logdir='
+    state: absent
+
+- name: be sure cassandra_hints_directory exists
+  file:
+    path: "{{ cassandra_hints_directory }}"
+    state: directory
+    owner: cassandra
+    group: cassandra
+    recurse: yes
+  when: not cassandra_version.startswith('2.')
+
+- name: be sure cassandra_commitlog_directory exists
+  file:
+    path: "{{ cassandra_commitlog_directory }}"
+    state: directory
+    owner: cassandra
+    group: cassandra
+    recurse: yes
+
+- name: be sure cassandra_saved_caches_directory exists
+  file:
+    path: "{{ cassandra_saved_caches_directory }}"
+    state: directory
+    owner: cassandra
+    group: cassandra
+    recurse: yes
+
+- name: be sure cassandra_data_file_directories exists
+  file:
+    path: "{{ item }}"
+    state: directory
+    owner: cassandra
+    group: cassandra
+    recurse: yes
+  with_items:
+    - "{{ cassandra_data_file_directories }}"
+
+- name: copy mx4j-tools.jar
+  copy:
+    src: mx4j-tools.jar
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/lib/mx4j-tools.jar"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+
+- name: copy sjk-plus-0.4.0.jar
+  copy:
+    src: sjk-plus-0.4.0.jar
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/lib/sjk-plus-0.4.0.jar"
+    owner: cassandra
+    group: cassandra
+  notify: restart cassandra
+
+- name: copy custom sjk script
+  template:
+    src: sjk.relocatable.j2
+    dest: "/usr/bin/sjk{{ cassandra_relocatable_suffix }}"
+    mode: 0755
+
+- name: use jolokia jvm agent for monitoring
+  unarchive:
+    src: "{{ cassandra_jolokia_download_url }}"
+    dest: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/lib"
+    extra_opts:
+    - --strip=2
+    - --wildcards
+    - "jolokia-{{ cassandra_jolokia_version }}/agents/jolokia-jvm.jar"
+    remote_src: true
+    owner: cassandra
+    group: cassandra
+    creates: "/usr/share/cassandra{{ cassandra_relocatable_suffix }}/lib/jolokia-jvm.jar"
+
+- name: be sure cassandra is enabled
+  service:
+    name: "cassandra{{ cassandra_relocatable_suffix }}"
+    enabled: yes

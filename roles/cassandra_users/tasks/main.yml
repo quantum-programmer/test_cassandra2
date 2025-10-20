@@ -1,0 +1,100 @@
+- name: check enable authentication
+  shell: "grep -iEc '^authenticator:\\s+PasswordAuthenticator' /usr/share/cassandra{{ cassandra_relocatable_suffix }}/conf/cassandra.yaml"
+  changed_when: False
+  failed_when: False
+  register: authentication_status
+
+- name: change superuser password
+  shell:
+    cqlsh{{ cassandra_relocatable_suffix }} -e "ALTER ROLE cassandra WITH PASSWORD = '{{ cassandra_superuser_pass }}';"
+  no_log: True
+  when:
+    - authentication_status.stdout|bool
+  run_once: True
+
+- name: create .cassandra path
+  file:
+    path: "/root/.cassandra{{ cassandra_relocatable_suffix }}"
+    state: directory
+    owner: root
+    group: root
+    mode: 0700
+  when:
+    - cassandra_cqlshrc_relocatable_location
+
+- name: copy authentication file
+  template:
+    src: "cqlshrc.j2"
+    dest: "/root/.cassandra{{ cassandra_relocatable_suffix }}/cqlshrc"
+    owner: root
+    group: root
+    mode: 0400
+  no_log: True
+  when:
+    - cassandra_cqlshrc_relocatable_location
+
+- name: create .cassandra path
+  file:
+    path: "/root/.cassandra"
+    state: directory
+    owner: root
+    group: root
+    mode: 0700
+  when:
+    - not cassandra_cqlshrc_relocatable_location
+
+- name: copy authentication file
+  template:
+    src: "cqlshrc.j2"
+    dest: "/root/.cassandra/cqlshrc"
+    owner: root
+    group: root
+    mode: 0400
+  no_log: True
+  when:
+    - not cassandra_cqlshrc_relocatable_location
+
+- name: create users
+  shell:
+    cqlsh{{ cassandra_relocatable_suffix }} -e "CREATE ROLE IF NOT EXISTS {{ item.login }} WITH PASSWORD = '{{ item.password }}' AND LOGIN = true AND SUPERUSER = true;"
+  no_log: True
+  with_items: "{{ cassandra_users }}"
+  when:
+    - authentication_status.stdout|bool
+    - cassandra_users is defined
+  run_once: True
+
+- name: change user password
+  shell:
+    cqlsh{{ cassandra_relocatable_suffix }} -e "ALTER ROLE {{ item.login }} WITH PASSWORD = '{{ item.password }}' AND LOGIN = true AND SUPERUSER = true;"
+  no_log: True
+  with_items: "{{ cassandra_users }}"
+  when:
+    - authentication_status.stdout|bool
+    - cassandra_users is defined
+  run_once: True
+
+- name: drop users
+  shell:
+    cqlsh{{ cassandra_relocatable_suffix }} -e "DROP ROLE IF EXISTS {{ item }};"
+  with_items: "{{ cassandra_drop_users }}"
+  when:
+    - authentication_status.stdout|bool
+    - cassandra_drop_users is defined
+  run_once: True
+
+- name: check users
+  shell:
+    cqlsh{{ cassandra_relocatable_suffix }} -e "LIST ROLES;"
+  register: list_users
+  changed_when: False
+  when:
+    - authentication_status.stdout|bool
+  run_once: True
+
+- debug:
+    msg: "{{ list_users.stdout.split('\n') }}"
+  when:
+    - authentication_status.stdout|bool
+    - list_users is defined
+  run_once: True

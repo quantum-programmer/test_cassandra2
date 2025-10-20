@@ -1,0 +1,8 @@
+# здесь определяются параметры общие для всей прощадки хостинга DEV
+vm_api_url: https://vms-test.kontur.host/
+vm_subscription: DBaaS-Dev-XLT
+vm_ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCucoqh+L7xa59rGUm9m1O54vOP9oIDLleHM5Gio/pOOILkUPnoEvYZizSGKDBtRCxnw+u9EWVlHAGTdxO2uZoqOe1TFQoYFwWuHW/Ec6HvMRAkShOo72MCl80crzy0URvQZnmwUievr6E6h7Ei5lJjsl9vaG1gFExUdlwohQSKQQCX2cDxT6LTOujJzpyKIE78UwL/t15JAy0KZwffKZq7tyfv+2xTiIeNItVDkAdH7rvFvdyPUUhF4rJG5yg5KqNZAno+OnxJhFL4rIkf8BM5Y9vEX1wprrgDB6PVTC11+QauhG77VzdDeOh6ag/27aQAuKGvyKeHRsitwgzuB44D tc@db-tca-dev01"
+vm_status: started
+domain: dev.kontur.ru
+cassandra_jmx_port_allowed_list:
+  - 10.219.28.0/24   # XLT_dbaas_Admins_15272

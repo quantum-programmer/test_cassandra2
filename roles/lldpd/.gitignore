@@ -1,0 +1,10 @@
+.cache
+.vscode
+.idea
+.venv
+*.DS_Store
+*__pycache__
+local_roles
+remote_roles
+*.pyc
+requirements.txt

@@ -1,0 +1,4 @@
+---
+- name: Set completed role fact
+  set_fact:
+    "{{ role_name.split('/') | last | replace('-', '_') }}_installed": True

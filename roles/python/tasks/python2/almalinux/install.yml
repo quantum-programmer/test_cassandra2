@@ -1,0 +1,67 @@
+---
+- name: "[ Python2 - AlmaLinux ] Download the python2.7 archive"
+  get_url:
+    url: "https://nexus.kontur.host/repository/kontur-raw/DBaaS/AlmaLinux/9/python2.7/python2.7.tar.gz"
+    dest: "/tmp/python2.7.tar.gz"
+    mode: "755"
+
+- name: "[ Python2 - AlmaLinux ] Unarchive python2.7"
+  unarchive:
+    src: "/tmp/python2.7.tar.gz"
+    dest: "/usr/local/lib"
+    remote_src: yes
+    owner: "root"
+    group: "root"
+    mode: "755"
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "[ Python2 - AlmaLinux ] Download the python2.7"
+  get_url:
+    url: "https://nexus.kontur.host/repository/kontur-raw/DBaaS/AlmaLinux/9/python2.7/python2.7"
+    dest: "/usr/local/bin/python2.7"
+    owner: "root"
+    group: "root"
+    mode: "755"
+
+- name: "[ Python2 - AlmaLinux ] Download the python2.7-config"
+  get_url:
+    url: "https://nexus.kontur.host/repository/kontur-raw/DBaaS/AlmaLinux/9/python2.7/python2.7-config"
+    dest: "/usr/local/bin/python2.7-config"
+    owner: "root"
+    group: "root"
+    mode: "755"
+
+- name: "[ Python2 - AlmaLinux ] Download the libpython2.7.so.1.0"
+  get_url:
+    url: "https://nexus.kontur.host/repository/kontur-raw/DBaaS/AlmaLinux/9/python2.7/libpython2.7.so.1.0"
+    dest: "/usr/local/lib/libpython2.7.so.1.0"
+    owner: "root"
+    group: "root"
+    mode: "555"
+
+- name: "[ Python2 - AlmaLinux ] Create (update) a symbolic link for libpython2.7.so"
+  file:
+    src: "/usr/local/lib/libpython2.7.so.1.0"
+    dest: "/usr/local/lib/libpython2.7.so"
+    state: link
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "[ Python2 - AlmaLinux ] Export LD_LIBRARY_PATH"
+  template:
+    src: "python2.sh.j2"
+    dest: /etc/profile.d/python2.sh
+    mode: "644"
+
+- name: "[ Python2 - AlmaLinux ] Create (update) a symbolic link for Python2 -> Python2.7"
+  file:
+    src: "/usr/local/bin/python2.7"
+    dest: "/usr/local/bin/python2"
+    state: link
+  ignore_errors: "{{ ansible_check_mode }}"
+
+- name: "[ Python2 - AlmaLinux ] Create excecutable script python2.7"
+  template:
+    src: "python2.7.j2"
+    dest: /usr/bin/python2.7
+    mode: "777"
+  ignore_errors: "{{ ansible_check_mode }}"

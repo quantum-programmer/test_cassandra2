@@ -1,0 +1,74 @@
+---
+- name: be sure sd-daemon group exists
+  group:
+    name: "{{ sd_daemon_user }}"
+    state: present
+    system: yes
+
+- name: be sure sd-daemon user exists
+  user:
+    name: "{{ sd_daemon_user }}"
+    group: "{{ sd_daemon_group }}"
+    state: present
+    system: yes
+    createhome: no
+
+- name: Create ansible_state_path
+  file:
+    path: "{{ ansible_state_path }}"
+    state: directory
+    mode: 0755
+
+- name: Download sd-daemon
+  uri:
+    url: "{{ sd_daemon_url }}"
+    dest: "{{ ansible_state_path }}/sd-daemon-{{ sd_daemon_version }}.jar.tgz"
+    creates: "{{ ansible_state_path }}/sd-daemon-{{ sd_daemon_version }}.jar.tgz"
+
+- name: Create program folder
+  file:
+    path: "/opt/sd_daemon{{ sd_daemon_relocatable_suffix }}"
+    state: directory
+    owner: "{{ sd_daemon_user }}"
+    mode: 0755
+
+- name: Extract tarball
+  unarchive:
+    remote_src: yes
+    src: "{{ ansible_state_path }}/sd-daemon-{{ sd_daemon_version }}.jar.tgz"
+    dest: "/opt/sd_daemon{{ sd_daemon_relocatable_suffix }}/"
+    creates: "/opt/sd_daemon{{ sd_daemon_relocatable_suffix }}/sd-daemon-{{ sd_daemon_version }}.jar"
+    owner: "{{ sd_daemon_user }}"
+    mode: 0744
+  notify: restart sd_daemon
+  when:
+    - not ansible_check_mode
+
+- name: Create symlink
+  file:
+    src: /opt/sd_daemon{{ sd_daemon_relocatable_suffix }}/sd-daemon-{{ sd_daemon_version }}.jar
+    dest: /opt/sd_daemon{{ sd_daemon_relocatable_suffix }}/sd_daemon.jar
+    state: link
+  when:
+    - not ansible_check_mode
+
+- name: Copy exec file
+  template:
+    src: sd_exec.sh.j2
+    dest: "/opt/sd_daemon{{ sd_daemon_relocatable_suffix }}/sd_exec.sh"
+    owner: "{{ sd_daemon_user }}"
+    mode: 0744
+  notify: restart sd_daemon
+  tags: config
+
+- name: Template out the service file
+  template:
+    src: sd_daemon.j2
+    dest: /etc/systemd/system/sd_daemon{{ sd_daemon_relocatable_suffix }}.service
+    mode: 0644
+  notify:
+    - daemon reload
+    - restart sd_daemon
+  tags: config
+
+- meta: flush_handlers

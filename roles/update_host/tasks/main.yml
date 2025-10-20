@@ -1,0 +1,22 @@
+- name: include yum tasks
+  include: yum.yml
+  when: update_host_yum_installonly_limit is defined
+
+## upgrade
+- name: upgrade all packages except some important packages
+  yum:
+    name: '*'
+    state: latest
+    exclude: "{{ update_host_excluded_packages }}"
+    skip_broken: yes
+    update_cache: yes
+  register: updated_packages
+  when:
+    - not update_host_skip_update|bool
+
+- name: execute systemctl daemon-reload
+  command: systemctl daemon-reload
+  when:
+    - not update_host_skip_update|bool
+    - updated_packages is defined
+    - updated_packages.changed

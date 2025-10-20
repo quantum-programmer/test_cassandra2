@@ -1,0 +1,41 @@
+- name: Cassandra. Get cassandra services
+  shell: "set -o pipefail && systemctl list-units --all cassandra*.service | grep active | grep -v not-found | awk -F ' ' '{print $1}'"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  register: cassandra_services
+
+- name: Cassandra. Start cassandra services
+  service:
+    name: "{{ item }}"
+    state: started
+    enabled: yes
+  loop: "{{ cassandra_services.stdout_lines }}"
+
+- name: Cassandra. Wait for node's status is UJ or UN
+  command: bash -c 'for i in /usr/bin/nodetool* ; do /bin/bash "$i" status | grep "{{ ansible_default_ipv4.address }}\s" | grep -e "^U[JN]"; done | wc -l'
+  register: cassandra_status
+  until: cassandra_status.stdout == reboot_host_cassandra_nodes_count.stdout
+  retries: 300
+  delay: 10
+  changed_when: false
+
+- name: Cassandra. Get cassandra's native ports
+  shell: "set -o pipefail && grep native_transport_port: /usr/share/cassandra*/conf/cassandra.yaml | awk -F' ' '{print $2}'"
+  args:
+    executable: /bin/bash
+  register: cassandra_native_transport_ports
+  changed_when: false
+  failed_when: false
+
+- name: Cassandra. Check if the cql port is listened
+  wait_for:
+    host: "{{ ansible_default_ipv4.address }}"
+    port: "{{ item }}"
+    state: started
+    timeout: 1800
+  loop: "{{ cassandra_native_transport_ports.stdout_lines }}"
+
+- name: Cassandra. Wait for a gossip schema agreement
+  wait_for:
+    timeout: 40

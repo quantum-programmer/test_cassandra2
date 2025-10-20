@@ -1,0 +1,4 @@
+- src: git@git.skbkontur.ru:ansible/jmxtrans.git
+  scm: git
+  version: origin/master
+  when: jmxtrans_installed is not defined or not jmxtrans_installed

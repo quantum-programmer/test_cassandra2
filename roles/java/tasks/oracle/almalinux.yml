@@ -1,0 +1,55 @@
+- name: "[ Oracle ] install kontur nexus repository"
+  ansible.builtin.include_role:
+    name: repo
+  when: repo_installed is not defined or not repo_installed
+
+- name: "[ Oracle ] Get lasted versions"
+  when: java_subversion is defined
+  block:
+    - name: "[ Oracle ] Get lasted version in repo for java {{ java_version }}"
+      ansible.builtin.dnf:
+        name: "{{ java_type }}-{{ java_subversion }}.x86_64"
+        state: present
+      when: not ansible_check_mode and java_version > 8
+
+    - name: "[ Oracle ] Get lasted version in repo for java <= 8"
+      ansible.builtin.dnf:
+        name: "{{ java_type }}-{{ java_subversion }}.x86_64"
+        state: present
+      when: not ansible_check_mode and java_version <= 8
+
+- name: "[ Oracle ] Install package"
+  when: java_subversion is not defined
+  block:
+    - name: "[ Oracle ] Get lasted version in repo for java <= 8" # noqa 303
+      ansible.builtin.shell: yum list | grep {{ java_type }}1.{{ java_version }}.0 | awk '{ print $1}' | sed 's/{{ java_type }}1.{{ java_version }}.0_//g' | sed 's/.x86_64//g' | sort -n | tail -1 # noqa 204
+      register: java_oracle_8
+      when: java_version <= 8
+      check_mode: false
+      changed_when: false
+
+    - name: "[ Oracle ] Get lasted version in repo for java {{ java_version }}" # noqa 303
+      ansible.builtin.shell: yum list | grep {{ java_type }}-{{ java_version }} | awk '{ print $1}' |  sed 's/.x86_64//g' | sed 's/{{ java_type }}-//g' | sort -n | tail -1
+      register: java_oracle_lasted
+      when: java_version > 8
+      check_mode: false
+      changed_when: false
+
+    - name: "[ Oracle ] Install java {{ java_version }}"
+      ansible.builtin.dnf:
+        name: "{{ java_type }}-{{ java_oracle_lasted.stdout_lines[0] }}.x86_64"
+        state: present
+      when: not ansible_check_mode and java_version > 8
+
+    - name: "[ Oracle ] Install java <= 8"
+      ansible.builtin.dnf:
+        name: "{{ java_type }}1.{{ java_version }}.0_{{ java_oracle_8.stdout_lines[0] }}.x86_64"
+        state: present
+      when:
+        - not ansible_check_mode
+        - java_oracle_8.stdout_lines | length > 0
+        - java_version <= 8
+
+- name: "[ ALL ] Export java_home"
+  ansible.builtin.include_tasks: export_java_home.yml
+  when: java_export_home and java_oracle_8.stdout_lines | length > 0

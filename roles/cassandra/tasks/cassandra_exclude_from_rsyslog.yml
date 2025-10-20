@@ -1,0 +1,8 @@
+- name: Exclude cassandra logs from /var/log/messages
+  template:
+    dest: "/etc/rsyslog.d/cassandra{{ cassandra_relocatable_suffix }}.conf"
+    src: cassandra.rsyslog.conf.j2
+    owner: root
+    group: root
+    mode: 0644
+  notify: restart rsyslog

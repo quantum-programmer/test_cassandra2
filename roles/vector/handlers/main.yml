@@ -1,0 +1,10 @@
+---
+- name: "[ HANDLER ] Update systemd"
+  command: systemctl daemon-reload
+  listen: "update_systemd"
+
+- name: "[ HANDLER ] Restart Vector"
+  service:
+    name: vector
+    state: restarted
+  listen: "restart_vector"

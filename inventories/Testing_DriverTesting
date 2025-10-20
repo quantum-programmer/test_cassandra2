@@ -1,0 +1,20 @@
+[db:children]
+xlt
+
+[xlt]
+db-ct-drv[01:03] vm_subscription=DBaaSAdmins-Dev-XLT vm_state=absent
+
+[seeds]
+db-ct-drv01
+
+[monitor]
+db-jmx-t01
+db-jmx-t02
+
+[Testing_DriverTesting:children]
+db
+monitor
+
+[dev:children]
+db
+monitor

@@ -1,0 +1,16 @@
+---
+- name: Remove nexus repository (and clean up left-over metadata)
+  ansible.builtin.yum_repository:
+    name: kontur-nexus
+    state: absent
+  notify: yum_clean_metadata
+  tags:
+    - nexus
+
+- name: Remove repository repo.skbkontur.ru
+  ansible.builtin.yum_repository:
+    name: kontur-repo
+    state: absent
+  notify: yum_clean_metadata
+  tags:
+    - repo

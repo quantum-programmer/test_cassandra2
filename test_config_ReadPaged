@@ -1,0 +1,89 @@
+User: cassandra
+Password: %cluster.password%
+CqlPort: 9042
+ClusterEndpoints:
+  - db-cp-zulu01
+  - db-cp-zulu02
+  - db-cp-zulu03
+
+
+TestType: ReadPaged
+
+MixedReadRatio: 3
+MixedWriteRatio: 1
+
+KeyspacePrefix: keyspace1
+TablePrefix: table1
+
+ParallelismPerAgent: 100
+LoadAgentsCount: 5
+
+TestDuration: 20 minutes
+
+
+ConsistencyLevelReading: Quorum
+ConsistencyLevelWriting: Quorum
+
+
+DocumentsCountForPopulationPerAgent: 10000
+
+ReadPageSize: 1000
+
+EnableCSharpDriverLogging: False
+
+
+Graphite:
+  EnableReporting: True
+  ApplicationName: sapsan_agent_app
+  EnvironmentName: testing
+  BaseUri: net.tcp://graphite-relay.skbkontur.ru:2003
+  FlushInterval: 10 seconds
+
+KeyspaceReplicationFactor: 3
+KeyspaceReplicationStrategy: SimpleStrategy
+
+
+LoadBalancingPolicy:
+  LocalDatacenter: null
+  PolicyTypes:
+    - TokenAware
+    - RoundRobin
+
+PoolingOptions:
+  LocalPoolingOptions:
+    CoreConnections: 2
+    MaxConnectionsPerHost: 8
+    MaxSimultaneousRequestsPerConnectionThreshold: 128
+  RemotePoolingOptions:
+    CoreConnections: 1
+    MaxConnectionsPerHost: 2
+    MaxSimultaneousRequestsPerConnectionThreshold: 128
+
+
+ProtocolVersion: MaxSupported
+
+ReconnectionPolicy:
+  PolicyType: Exponential
+
+  ConstantPolicy:
+    ConstantDelay: 300 milliseconds
+
+  ExponentialPolicy:
+    BaseDelay: 300 milliseconds
+    MaxDelay: 3 seconds
+
+  FixedPolicy:
+    Delays:
+      - 300 milliseconds
+      - 750 milliseconds
+      - 2 seconds
+
+
+RetryPolicy:
+  PolicyTypes:
+    - Default
+
+SpeculativeExecutionPolicy:
+  Delay: 500 milliseconds
+  Enabled: True
+  MaxExecutions: 2

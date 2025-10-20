@@ -1,0 +1,65 @@
+---
+- name: "[ INCLUDE ] Bokrug"
+  include_tasks: bokrug.yml
+  when: set_project_on_vmm_type == 'bokrug'
+
+- name: "[ INCLUDE ] Git repository (legacy)"
+  include_tasks: git.yml
+  when: set_project_on_vmm_type == 'git'
+
+- name: Клонировать репо со списком виртуалок-проектов
+  ansible.builtin.git:
+    repo: "git@{{ set_project_on_vmm_git_server }}:{{ set_project_on_vmm_vm_repo }}.git"
+    dest: "{{ set_project_on_vmm_work_path }}/vm-report"
+    version: master
+    force: true
+    accept_hostkey: true
+  diff: false
+  check_mode: false
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: Добавить сопоставление виртуалки и проекта
+  ansible.builtin.lineinfile:
+    path: "{{ set_project_on_vmm_work_path }}/vm-report/{{ set_project_on_vmm_dictionary[(hostvars[inventory_hostname]['ansible_fqdn'].split('.'))[1]]['repo_file_name'] }}"
+    regexp: ";{{ inventory_hostname }}"
+    line: "{{ set_project_on_vmm_project_name }};{{ inventory_hostname }}"
+  register: _vm_repo
+  delegate_to: 127.0.0.1
+
+- name: Определить, изменилось ли что-то
+  ansible.builtin.set_fact:
+    _vm_repo_changed: "{{ ansible_play_hosts_all | map('extract', hostvars) | selectattr('_vm_repo', 'defined') | map(attribute='_vm_repo') | list | sum(attribute='changed') > 0 }}"
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: Настроить git
+  community.general.git_config:
+    repo: "{{ set_project_on_vmm_work_path }}/vm-report"
+    scope: local
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+  loop:
+    - name: user.email
+      value: "{{ set_project_on_vmm_git_user_email }}"
+    - name: user.name
+      value: "{{ set_project_on_vmm_git_user_name }}"
+  when: _vm_repo_changed
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: Коммитить изменения
+  ansible.builtin.command: "git commit -a -m 'Добавлены хосты проекта {{ set_project_on_vmm_project_name }}'"
+  args:
+    chdir: "{{ set_project_on_vmm_work_path }}/vm-report/"
+  when: _vm_repo_changed
+  delegate_to: 127.0.0.1
+  run_once: true
+
+- name: Отправить изменения
+  ansible.builtin.command: git push
+  args:
+    chdir: "{{ set_project_on_vmm_work_path }}/vm-report/"
+  when: _vm_repo_changed
+  delegate_to: 127.0.0.1
+  run_once: true

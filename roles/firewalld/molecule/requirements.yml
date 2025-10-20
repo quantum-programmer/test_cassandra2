@@ -1,0 +1,6 @@
+---
+roles:
+  - src: git@git.skbkontur.ru:ansible/repo.git
+    scm: git
+  - src: git@git.skbkontur.ru:ansible/centos8_yum_fix.git
+    scm: git

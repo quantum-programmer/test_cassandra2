@@ -1,0 +1,64 @@
+dependency:
+  name: shell
+  command: apm install
+  enabled: true
+driver:
+  name: docker
+platforms:
+  - name: ${MOLECULE_DISTRO:-centos7}-openjdk_jdk
+    image: "registry.kontur.host/exploitation-public/molecule/ansible-${MOLECULE_DISTRO:-centos7}:latest"
+    command: ""
+    volumes:
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+    cgroupns_mode: host
+    privileged: true
+    pre_build_image: true
+provisioner:
+  name: ansible
+  env:
+    ANSIBLE_ROLES_PATH: ../../remote_roles
+    ANSIBLE_STDOUT_CALLBACK: yaml
+  config_options:
+    defaults:
+      check_mode_markers: true
+    diff:
+      always: true
+  playbooks:
+    converge: playbook.yml
+    prepare: ../common/prepare.yml
+verifier:
+  name: testinfra
+  enabled: true
+  options:
+    s: true
+# # Изменить дефолтный путь до папки tests полностью можно тут
+# directory: /path/to/tests/folder
+# # Добавить тесты (например общие для всех сценариев) можно тут
+# additional_files_or_dirs:
+#   - ../common/path/to/test_1.py
+#   - ../common/path/to/test_2.py
+#   - ../common/path/to/directory/*
+scenario:
+  name: openjdk_jdk
+  destroy_sequence:
+    - destroy
+  create_sequence:
+    - create
+    - prepare
+  converge_sequence:
+    - destroy
+    - create
+    - check
+    - destroy
+  verify_sequence:
+    - verify
+  test_sequence:
+    - dependency
+    - destroy
+    - syntax
+    - create
+    - prepare
+    - converge
+    - idempotence
+    - verify
+    - destroy

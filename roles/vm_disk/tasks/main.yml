@@ -1,0 +1,23 @@
+---
+- import_role:
+    name: vmsapi
+
+- name: expand disk in hypervisor
+  delegate_to: localhost
+  vmsapi_vm_disk:
+    api_url: '{{ vm_api_url }}'
+    api_client_id: '{{ vm_api_client_id }}'
+    api_client_secret: '{{ vm_api_client_secret }}'
+    vm_name: '{{ inventory_hostname }}'
+    vm_disk_size: '{{ vm_disk_size }}'
+    flags:
+      ok_if_size_is_larger: '{{ vm_disk_ok_if_size_is_larger }}'
+      ok_if_diff_less_than_5Gb: '{{ vm_disk_ok_if_diff_less_than_5Gb }}'
+
+- name: resize disk in windows
+  community.windows.win_partition:
+    drive_letter: C
+    partition_size: -1
+  when:
+  - ansible_connection == 'winrm'
+  - vm_disk_autoresize|bool

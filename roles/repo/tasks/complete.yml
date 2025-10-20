@@ -1,0 +1,4 @@
+---
+- name: Set completed role fact
+  ansible.builtin.set_fact:
+    repo_installed: true

@@ -1,0 +1,16 @@
+---
+- name: Disable sd_daemon service
+  systemd:
+    state: stopped
+    enabled: no
+    name: sd_daemon{{ sd_daemon_relocatable_suffix }}
+
+- name: Clean service file
+  file:
+    path: /etc/systemd/system/sd_daemon{{ sd_daemon_relocatable_suffix }}.service
+    state: absent
+
+- name: Delete program folder
+  file:
+    path: "/opt/sd_daemon{{ sd_daemon_relocatable_suffix }}"
+    state: absent

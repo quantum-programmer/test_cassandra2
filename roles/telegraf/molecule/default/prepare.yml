@@ -1,0 +1,36 @@
+- name: Prepare
+  hosts: all
+  become: true
+  gather_facts: false
+  tasks:
+    - name: Collect ansible_distribution facts
+      ansible.builtin.setup:
+        gather_subset:
+          - '!all'
+          - 'min'
+          - os_family
+          - distribution
+          - distribution_major_version
+      when: (ansible_os_family is not defined) or (ansible_distribution is not defined) or (ansible_distribution_major_version)
+
+    - name: Debug
+      ansible.builtin.debug:
+        msg: "{{ ansible_distribution }} : {{ ansible_distribution_major_version }}"
+
+    - name: Install python-apt
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - python-apt
+          - gnupg
+      when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int < 11) or
+            (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int < 22)
+
+    - name: Install python3-apt
+      ansible.builtin.apt:
+        update_cache: true
+        name:
+          - python3-apt
+          - gnupg
+      when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int >= 11) or
+            (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int >= 22)

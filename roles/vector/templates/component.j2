@@ -1,0 +1,38 @@
+#jinja2:lstrip_blocks: True
+{% if vector_config_type == 'toml' %}
+type = {{ item.config['type'] | to_json }}
+{% if 'inputs' in item.config %}inputs = {{ item.config['inputs'] | to_json }}{% endif %}
+{% if 'include' in item.config %}include = {{ item.config['include'] | to_json }}{% endif %}
+
+{% for key, value in item.config.items() %}
+  {% if key != 'type' and key != 'inputs' and key != 'include' %}
+    {% if value is mapping %}
+      {% for subkey, subvalue in value.items() %}
+        {% if subvalue is mapping %}
+          {% for subsubkey, subsubvalue in subvalue.items() %}
+{{ key }}.{{ subkey }}.{{ subsubkey }} = {{ subsubvalue | to_json }}
+          {% endfor %}
+        {% else %}
+{{ key }}.{{ subkey }} = {{ subvalue | to_json }}
+        {% endif %}
+      {% endfor %}
+    {% elif key != 'metrics' %}
+{{ key }} = {{ value | to_json }}
+    {% endif %}
+  {% endif %}
+{% endfor %}
+
+{% for key, value in item.config.items() %}
+  {% if key == 'metrics' %}
+[[metrics]]
+    {% for list in value %}
+      {% for subkey, subvalue in list.items() %}
+{{ subkey }} = {{ subvalue | to_json }}
+      {% endfor %}
+    {% endfor %}
+  {% endif %}
+{% endfor %}
+{% elif vector_config_type == 'yaml' %}
+
+{{ item.value | to_nice_yaml(indent=2) }}
+{% endif %}

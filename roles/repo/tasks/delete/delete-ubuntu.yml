@@ -1,0 +1,21 @@
+---
+- name: Nexus block
+  tags: nexus
+  block:
+    - name: "Set fact: nexus_apt_repo_uri"
+      ansible.builtin.set_fact:
+        nexus_apt_repo_uri: https://nexus.kontur.host/repository/kontur-apt-{{ ansible_distribution | lower }}{{ ansible_distribution_major_version }}
+
+    - name: Delete nexus repository
+      ansible.builtin.apt_repository:
+        repo: deb [arch=amd64 signed-by={{ repo_nexus_apt_keyfile_dearmored }}] {{ nexus_apt_repo_uri }} {{ ansible_distribution_release }} main
+        update_cache: true
+        state: absent
+
+    - name: Delete nexus key
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: absent
+      loop:
+        - "{{ repo_nexus_apt_keyfile }}"
+        - "{{ repo_nexus_apt_keyfile_dearmored }}"

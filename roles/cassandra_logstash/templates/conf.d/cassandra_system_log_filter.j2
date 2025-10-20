@@ -1,0 +1,63 @@
+# stacktrace java as one message
+filter {
+  if "cassandra_system_log{{ cassandra_logstash_relocatable_suffix }}" in [tags] {
+    multiline {
+      pattern => "(^[a-zA-Z.]+(?:Error|Exception): .+)|(^\s+at .+)|(^\s+... \d+ more)|(^\s*Caused by:.+)"
+      what => "previous"
+    }
+  }
+}
+
+filter {
+  if "cassandra_system_log{{ cassandra_logstash_relocatable_suffix }}" in [tags] {
+    grok {
+      match => { "message" => [ "%{WORD:level}\s+\[%{DATA:thread}\]\s+(?<logtime>\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2},\d{3})\s+%{JAVACLASS:srcclass}:\d+ - %{GREEDYDATA:message}" ] }
+      overwrite => ["message"]
+    }
+    if [message] == "" {
+      drop { }
+    }
+    date {
+      match => [ "logtime", "YYYY-MM-dd HH:mm:ss,SSS" ]
+      timezone => "{{ logstash_timezone }}"
+    }
+    mutate {
+      {% if logstash_cassandra_add_fields is defined -%}
+      {% for field in logstash_cassandra_add_fields -%}
+      add_field => ["{{ field.name }}", "{{ field.value }}"]
+      {% endfor -%}
+      {% endif -%}
+      replace => {
+        "host" => "{{ ansible_hostname }}"
+      }
+    }
+  }
+}
+
+{% if cassandra_logstash_ignore_thrift -%}
+filter {
+  if "cassandra_system_log{{ cassandra_logstash_relocatable_suffix }}" in [tags] {
+    if "Thrift-Selector" in [thread] and [level] == "ERROR" {
+      mutate {
+        replace => {
+          level => "WARN"
+        }
+      }
+    }
+  }
+}
+{% endif -%}
+
+{% if cassandra_logstash_ignore_repair -%}
+filter {
+  if "cassandra_system_log{{ cassandra_logstash_relocatable_suffix }}" in [tags] {
+    if ("Repair-Task" in [thread] and [level] == "ERROR") or ("repair" in [message] and [level] == "ERROR") {
+      mutate {
+        replace => {
+          level => "WARN"
+        }
+      }
+    }
+  }
+}
+{% endif -%}

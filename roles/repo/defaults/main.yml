@@ -1,0 +1,66 @@
+---
+# THESE VARIABLE MUST BE DECLARED START
+
+# Only on CentOS
+# Nexus самостоятельно не подписывает пакеты! Включать только, если знаете что делаете
+repo_gpgcheck_nexus: false
+# Repo самостоятельно подписывает пакеты, поэтому включаем по дефолту
+repo_gpgcheck_repo: true
+
+repo_update_cache: true
+repo_delete: false
+
+# Дефолтные приоритеты для добавляемых репозиториев
+repo_kontur_nexus_priority: 1
+repo_kontur_repo_priority: 2
+
+repo_ubuntu_installed_list:
+  - apt-utils
+  - apt-transport-https
+
+repo_debian_installed_list:
+  - apt-transport-https
+  - gpg-agent
+
+# Установить оригинальные репозитории вместо зеркал Контура
+repo_original: false
+
+# CentOS
+repo_centos_mirror_original: mirrorlist.centos.org
+repo_centos_mirror_kontur: mirrorlist-centos.kontur.host
+repo_centos7_preferences: mirrorlist_expire=1h
+
+repo_deprecated_params_for_centos8_and_later:
+  - mirrorlist_expire
+
+repo_centos_path: /etc/yum.repos.d/
+
+# Ubuntu
+# для Ubuntu 22 и ниже
+repo_ubuntu_sources_before_ubuntu24_path: "{{ repo_ubuntu_before_ubuntu24_path }}"
+# обратная совместимость
+repo_ubuntu_before_ubuntu24_path: '/etc/apt/sources.list'
+# для Ubuntu 24 и выше
+repo_ubuntu_sources_after_ubuntu24_path: "{{ repo_ubuntu_after_ubuntu24_path }}"
+# обратная совместимость
+repo_ubuntu_after_ubuntu24_path: '/etc/apt/sources.list.d/ubuntu.sources'
+
+# Debian
+# для Debian 11 и ниже
+repo_debian_sources_before_debian12_path: '/etc/apt/sources.list'
+# для Debian 12 и выше
+repo_debian_sources_after_debian12_path: '/etc/apt/sources.list.d/debian.sources'
+
+
+# AlmaLinux
+repo_almalinux_mirror_original: mirrors.almalinux.org
+repo_almalinux_mirror_kontur: mirrorlist-almalinux.kontur.host
+repo_almalinux_path: /etc/yum.repos.d/
+
+# THESE VARIABLE MUST BE DECLARED END
+
+# THESE VARIABLE CAN BE DECLARED START
+
+# repo_var_can_be_exist: value
+
+# THESE VARIABLE CAN BE DECLARED END

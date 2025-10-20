@@ -1,0 +1,17 @@
+#!/bin/sh
+cluster={{ cassandra_cluster_monitoring_alias }}
+event="$1"
+host=$(hostname --short)
+if ( which curl >/dev/null 2>/dev/null )
+then
+    curl --request POST '{{ cassandra_annotation_uri }}' \
+        --header 'Content-Type: application/json' \
+        --data "{
+	                \"desc\": \"Нода $host кластера $cluster перешла в состояние $event\",
+	                \"tags\": \"Cassandra, $cluster, $host, $event\"
+                }"
+    exit 0
+else
+    echo "curl is not present. Aborting"
+    exit 0
+fi

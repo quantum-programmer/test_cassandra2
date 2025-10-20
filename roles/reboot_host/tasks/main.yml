@@ -1,0 +1,88 @@
+- name: Is reboot required?
+  command: needs-restarting -r
+  register: reboot_host_reboot_is_required
+  changed_when: reboot_host_reboot_is_required.rc|bool
+  failed_when:
+    - reboot_host_reboot_is_required.rc != 0
+    - reboot_host_reboot_is_required.rc != 1
+  tags:
+    - always
+
+- name: Does host have to reboot?
+  set_fact:
+    reboot_host_has_to_reboot: true
+  when:
+    - reboot_host_reboot_is_required.rc|bool or restart_host_force|bool
+  tags:
+    - always
+
+- name: Looking for services on the host
+  block:
+    - name: Is it a cassandra node? Get nodetool* count on the host
+      command: bash -c 'ls -1 /usr/bin/nodetool* | wc -l'
+      changed_when: false
+      register: reboot_host_cassandra_nodes_count
+    - name: Is it a elasticsearch node? Get elasticsearch* count on the host
+      command: bash -c 'ls -1 /usr/share/elasticsearch*/bin/elasticsearch | wc -l'
+      changed_when: false
+      register: reboot_host_elasticsearch_nodes_count
+  tags:
+    - stop
+    - start
+
+- name: Pre reboot notification
+  include: notification_before_reboot.yml
+  tags:
+    - stop
+
+- name: Pre reboot tasks
+  block:
+    - name: Include before reboot tasks for cassandra
+      include: cassandra_before_reboot.yml
+      when:
+        - reboot_host_cassandra_nodes_count.stdout|int > 0
+    - name: Include before reboot tasks for elasticsearch
+      include: elasticsearch_before_reboot.yml
+      when:
+        - reboot_host_elasticsearch_nodes_count.stdout|int > 0
+  when:
+    - reboot_host_has_to_reboot
+    - reboot_host_willing_to_reboot
+  tags:
+    - stop
+
+- name: Reboot tasks
+  include: reboot.yml
+  when:
+    - reboot_host_has_to_reboot
+    - reboot_host_willing_to_reboot
+  tags:
+    - reboot
+
+- name: Post reboot tasks
+  block:
+    - name: Include post-reboot tasks for cassandra
+      include: cassandra_post_reboot.yml
+      when:
+        - reboot_host_cassandra_nodes_count.stdout|int > 0
+    - name: Include post-reboot tasks for elasticsearch
+      include: elasticsearch_post_reboot.yml
+      when:
+        - reboot_host_elasticsearch_nodes_count.stdout|int > 0
+  tags:
+    - start
+
+- name: Post reboot notification
+  include: notification_post_reboot.yml
+  tags:
+    - start
+
+- name: Delay between next restart
+  wait_for:
+    timeout: 5
+  delegate_to: localhost
+  when:
+    - reboot_host_has_to_reboot
+    - reboot_host_willing_to_reboot
+  tags:
+    - always

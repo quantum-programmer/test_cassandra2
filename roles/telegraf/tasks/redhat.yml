@@ -1,0 +1,12 @@
+- name: "[ RHEL/CentOS ] Add InfluxData repository file"
+  template:
+    src: etc/yum.repos.d/influxdata.repo.j2
+    dest: /etc/yum.repos.d/influxdata.repo
+    force: true
+    backup: true
+
+- name: "[ RHEL/CentOS ] Install Telegraf packages"
+  yum:
+    name: '{{ telegraf_package_name }}'
+    state: '{{ telegraf_package_state }}'
+    update_cache: true

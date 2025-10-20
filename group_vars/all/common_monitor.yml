@@ -1,0 +1,81 @@
+## Graphite
+graphite_relay_host: graphite-relay.skbkontur.ru
+graphite_relay_port: 2003
+graphite_relay_statsd_port: 8125
+
+## Jolokia
+cassandra_jolokia_version: "1.7.1"
+cassandra_jolokia_download_url: "https://github.com/rhuss/jolokia/releases/download/v{{ cassandra_jolokia_version }}/jolokia-{{ cassandra_jolokia_version }}-bin.tar.gz"
+cassandra_jolokia_port: 7777
+
+## Telegraf
+telegraf_package_name: telegraf-1.26.2-1.x86_64
+cassandra_monitoring_metrics_prefix: DB.{{ project_name }}.{{ environment_type }}
+telegraf_plugins_override:
+  outputs:
+    - graphite:
+        servers: ["{{ graphite_relay_host }}:{{ graphite_relay_port }}"]
+        prefix: "{{ cassandra_monitoring_metrics_prefix }}.System"
+        template: "host.measurement.tags.field"
+        graphite_tag_support: false
+        namedrop:
+          - cassandra*
+          - procstat_lookup
+    - graphite:
+        servers: ["{{ graphite_relay_host }}:{{ graphite_relay_port }}"]
+        prefix: "{{ cassandra_monitoring_metrics_prefix }}.Cassandra.{{ cassandra_cluster_monitoring_alias }}"
+        template: "host.measurement.tags.field"
+        graphite_tag_support: false
+        namepass:
+          - cassandra*
+  inputs:
+    - mem
+    - system
+    - cpu:
+        percpu: false
+        totalcpu: true
+        fielddrop:
+          - "time_*"
+    - diskio:
+        skip_serial_number: true
+        devices: "{{ hostvars[inventory_hostname].ansible_devices | list }}"
+    - net:
+        interfaces:
+          - "{{ hostvars[inventory_hostname].ansible_default_ipv4.alias }}"
+    - exec:
+        commands:
+          - python /etc/telegraf/scripts/server_location.py
+        data_format: graphite
+        templates:
+          - measurement.field.field*
+    - exec:
+        commands:
+          - python /etc/telegraf/scripts/disk_space.py /etc/telegraf/scripts/*disk_space.conf
+        data_format: graphite
+        templates:
+          - measurement.field.field*
+  processors:
+    - starlark:
+        namepass:
+          - procstat
+        source: |-
+          ""
+          load('time.star', 'time')
+          def apply(metric):
+            metric.fields['uptime'] = time.now().unix - metric.fields['created_at']/1e9
+            return metric
+          ""
+          
+cassandra_monitoring_telegraf_config_files: "{{ lookup('vars','cassandra_monitoring_telegraf_config_files_v'+cassandra_major_version) }}"
+
+## Vector
+vector_project: "dbaas"
+vector_subproject: "{{ project_name | lower }}"
+vector_environment: "{{ environment_type | lower }}"
+vector_elk_relay_index: "{{ vector_subproject }}-{{ vector_environment }}-cassandra"
+vector_elk_relay_authorization_key: "{{lookup('vars','vector_elk_relay_authorization_key_'+vector_environment) }}"
+
+vector_components_cassandra: "{{ vector_log_to_metric_cassandra | combine(vector_log_to_elk_cassandra, list_merge='append', recursive=True) }}"
+
+vector_log_to_elk_cassandra: "{{ lookup('vars','vector_log_to_elk_cassandra_v'+cassandra_major_version) }}"
+vector_log_to_metric_cassandra: "{{ lookup('vars','vector_log_to_metric_cassandra_v'+cassandra_major_version) }}"

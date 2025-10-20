@@ -1,0 +1,26 @@
+- name: tune OS params
+  sysctl:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    state: present
+    sysctl_file: /etc/sysctl.conf
+    ignoreerrors: yes
+  with_items: "{{ cassandra_sysctl_params }}"
+  when: cassandra_tune_sysctl|bool
+
+- name: get sysclt vm.max_map_count value
+  shell: "set -o pipefail && sysctl vm.max_map_count | awk -F ' = ' '{print $2}'"
+  args:
+    executable: /bin/bash
+  register: vm_max_map_count_current
+  changed_when: False
+
+- name: "set sysclt vm.max_map_count={{ cassandra_sysctl_vm_max_map_count }}"
+  sysctl:
+    name: vm.max_map_count
+    value: "{{ cassandra_sysctl_vm_max_map_count }}"
+    state: present
+  when:
+    - not ansible_check_mode
+    - vm_max_map_count_current.stdout|int < cassandra_sysctl_vm_max_map_count
+    - cassandra_sysctl_vm_max_map_count is defined

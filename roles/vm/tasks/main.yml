@@ -1,0 +1,94 @@
+---
+- name: Import vmsapi role
+  ansible.builtin.import_role:
+    name: vmsapi
+
+- name: Set vm configuration
+  delegate_to: localhost
+  vmsapi_vm:
+    api_url: '{{ vm_api_url }}'
+    api_client_id: '{{ vm_api_client_id }}'
+    api_client_secret: '{{ vm_api_client_secret }}'
+    vm_name: '{{ vm_name }}'
+    vm_subscription: '{{ vm_subscription | default(omit) }}'
+    vm_image: '{{ vm_image | default(omit) }}'
+    vm_configuration: '{{ vm_configuration | default(omit) }}'
+    vm_network: '{{ vm_network | default(omit) }}'
+    vm_description: '{{ vm_description | default(omit) }}'
+    vm_project: '{{ vm_project | default(omit) }}'
+    nested_virtualization: '{{ vm_nested_virtualization | default(omit) }}'
+    state: '{{ vm_state }}'
+    options:
+      admin_password: '{{ vm_admin_password | default(omit) }}'
+      ssh_key: '{{ vm_ssh_key | default(omit) }}'
+      product_key: '{{ vm_product_key | default(omit) }}'
+    flags:
+      vm_allow_reboot: '{{ vm_allow_reboot | default(omit) }}'
+      vm_allow_create: '{{ vm_allow_create | default(omit) }}'
+      vm_allow_recreate: '{{ vm_allow_recreate | default(omit) }}'
+      vm_allow_delete: '{{ vm_allow_delete | default(omit) }}'
+      vm_skip_subscription_compare: '{{ vm_skip_subscription_compare | default(omit) }}'
+      vm_skip_image_compare: '{{ vm_skip_image_compare | default(omit) }}'
+      vm_skip_configuration_compare: '{{ vm_skip_configuration_compare | default(omit) }}'
+      vm_skip_network_compare: '{{ vm_skip_network_compare | default(omit) }}'
+    output:
+      trace: '{{ vm_output_trace | default(omit) }}'
+      decision: '{{ vm_output_decision | default(omit) }}'
+  register: set_configuration_task
+
+- name: Set vm status
+  delegate_to: localhost
+  vmsapi_vm_state:
+    api_url: '{{ vm_api_url }}'
+    api_client_id: '{{ vm_api_client_id }}'
+    api_client_secret: '{{ vm_api_client_secret }}'
+    vm_name: '{{ vm_name }}'
+    state: '{{ vm_status }}'
+  when:
+    - vm_state == 'present'
+    - vm_status is defined
+  register: set_state_task
+
+- name: Wait port available
+  delegate_to: localhost
+  ansible.builtin.wait_for:
+    port: '{{ ansible_port | default(22) }}'
+    host: '{{ vm_name }}'
+    sleep: '{{ vm_wait_sleep }}'
+    timeout: '{{ vm_wait_timeout }}'
+    delay: '{{ vm_wait_dns_registration if set_configuration_task is changed else 0 }}'
+  when:
+    - vm_state == 'present'
+    - vm_status is not defined or vm_status != 'stopped'
+    - not vm_skip_check_connectivity|bool
+    - set_configuration_task is changed or set_state_task is changed or vm_wait_connection_always|bool
+
+- name: Wait Pandora sync
+  ansible.builtin.wait_for_connection:
+    sleep: '{{ vm_wait_sleep }}'
+    timeout: '{{ vm_wait_timeout }}'
+  when:
+    - ansible_connection != 'winrm'
+    - vm_image is defined and vm_image|regex_search('[Pp]andora')
+    - vm_state == 'present'
+    - vm_status is not defined or vm_status != 'stopped'
+    - not vm_skip_check_connectivity|bool
+    - set_configuration_task is changed or set_state_task is changed or vm_wait_connection_always|bool
+
+- name: Wait AD sync
+  ansible.builtin.wait_for_connection:
+    sleep: '{{ vm_wait_sleep }}'
+    timeout: '{{ vm_wait_timeout }}'
+  when:
+    - ansible_connection == 'winrm'
+    - vm_state == 'present'
+    - vm_status is not defined or vm_status != 'stopped'
+    - not vm_skip_check_connectivity|bool
+    - set_configuration_task is changed or set_state_task is changed or vm_wait_connection_always|bool
+
+- name: VM Disk extend
+  ansible.builtin.import_role:
+    name: vm_disk
+  when:
+    - vm_disk_size is defined
+    - vm_state != 'absent'

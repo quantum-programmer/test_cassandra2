@@ -1,0 +1,25 @@
+- name: "[ Liberica ] Create yum repository liberica java"
+  ansible.builtin.yum_repository:
+    name: repo-bellsoft
+    description: Bellsoft java repo
+    baseurl: "https://package-mirrors.kontur.host/yum.bell-sw.com"
+    gpgcheck: 1
+    enabled: 1
+    gpgkey: "{{ java_liberica_key_url }}"
+    priority: '1'
+
+- name: "[ Liberica ] Install java"
+  ansible.builtin.dnf:
+    name: "{{ java_liberica_name }}"
+    state: present
+  when: not ansible_check_mode
+
+- name: "[ Liberica ] Select alternatives java"
+  community.general.alternatives:
+    name: java
+    path: "{{ java_liberica_path }}/bin/java"
+    link: "/etc/alternatives/java"
+
+- name: "[ ALL ] Export java_home"
+  ansible.builtin.include_tasks: export_java_home.yml
+  when: java_export_home

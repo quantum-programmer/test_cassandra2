@@ -1,0 +1,18 @@
+galaxy_info:
+  role_name: firewalld
+  description: Install and configure firewalld
+  author: a.kuznetsov@skbkontur.ru
+  company: SKB Kontur
+  namespace: kontur
+  license: GPL-2.0-or-later
+  galaxy_tags: []
+  min_ansible_version: 2.10
+  platforms:
+    - name: Ubuntu 
+      versions:
+      - 20.04
+    - name: CentOS
+      versions:
+      - 8
+      - 7
+dependencies: []

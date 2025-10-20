@@ -1,0 +1,29 @@
+---
+- name: 'Set ListenIP option for some servers'
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_agent2.conf
+    regexp: '^#\sListenIP'
+    line: ListenIP={{ zbx_service_ip }}
+  when: zbx_service_ip!="default"
+
+- name: 'Set SourceIP option for some servers'
+  ansible.builtin.lineinfile:
+    path: /etc/zabbix/zabbix_agent2.conf
+    regexp: '^#\sSourceIP'
+    line: SourceIP={{ zbx_service_ip }}
+  when: zbx_service_ip!="default"
+
+- name: Add schedulled task for restart zabbix agent
+  ansible.builtin.cron:
+    name: "Zabbix-agent2 restart task"
+    special_time: daily
+    job: "sudo /usr/bin/systemctl restart zabbix-agent2"
+    user: zabbix
+    cron_file: zabbix_restart_agent
+    state: present
+
+- name: Restart zabbix-agent2 service
+  service:
+    enabled: yes
+    state: restarted
+    name: zabbix-agent2

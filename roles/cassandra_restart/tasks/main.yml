@@ -1,0 +1,217 @@
+---
+- name: get commit messages
+  shell: set -o pipefail && git log -n {{ cassandra_restart_last_commit_hashes.split(' ')|length }} --format=' - %B' {{ cassandra_restart_last_commit_hashes }}
+  args:
+    executable: /bin/bash
+  delegate_to: localhost
+  register: _cassandra_restart_last_commit_messages
+  changed_when: false
+  when:
+    - cassandra_restart_notifications_on
+    - cassandra_restart_last_commit_hashes is defined
+    - cassandra_restart_last_commit_hashes|length > 0
+  tags:
+    - restart
+
+- name: "send a message to MM({{ cassandra_restart_mm_url }})"
+  ansible.builtin.uri:
+    url: "{{ cassandra_restart_mm_url }}/hooks/{{ cassandra_restart_mm_incoming_webhook }}"
+    method: POST
+    body: |
+      {
+      "channel":"{{ item }}",
+      "attachments": [
+          {
+            "fallback": "Restart Notification",
+            "color": "#FF8000",
+            "title": "Запущен рестарт кластера Cassandra",
+            "fields": [
+                {
+                    "short":true,
+                    "title":"Название кластера",
+                    "value":"{{ cassandra_cluster_monitoring_alias }}"
+                },
+                {
+                    "short":true,
+                    "title":"Кто запустил и контролирует",
+                    "value":"{{ cassandra_restart_triggered_by }}"
+                },
+                {
+                    "short":false,
+                    "title":"!",
+                    "value":"Возможно хосты будут перезагружены. Во время рестарта каждого хоста могут приходить уведомления о недоступности нод в кластере. Реагировать на них не нужно "
+                },
+                {
+                    "short":false,
+                    "title":"Последние изменения",
+                    "value":"{% if _cassandra_restart_last_commit_messages.stdout_lines is undefined -%}
+        Ничего не изменилось
+        {% else -%}
+        ```
+        {% for line in _cassandra_restart_last_commit_messages.stdout_lines -%}
+        {% if line.startswith(' - ') %}{{ line }}
+        {% elif line|length == 0 -%}
+        {% else %}   {{ line }}
+        {% endif -%}
+        {% endfor -%}
+        ```
+        {% endif -%}"
+                }]}]}
+    status_code: 200
+    body_format: json
+  changed_when: false
+  ignore_errors: True
+  no_log: True
+  with_items: "{{ cassandra_restart_mm_notification_channel }}"
+  when:
+    - cassandra_restart_notifications_on
+    - inventory_hostname == ansible_play_hosts_all[0]
+  tags:
+    - restart
+
+- name: deployment start annotation
+  uri:
+    method: POST
+    status_code: 201
+    url: "{{ cassandra_restart_annotations_uri }}"
+    body_format: json
+    body: {"desc": "Нода {{ ansible_hostname }} кластера {{ cassandra_cluster_monitoring_alias }} будет перезапущена    Рестарт запустил(а) {{ cassandra_restart_triggered_by }}", "tags": "{{ cassandra_cluster_monitoring_alias }}, {{ ansible_hostname }}, Cassandra, restart"}
+  failed_when: false
+  delegate_to: localhost
+  when: cassandra_restart_annotations_on
+  tags:
+    - restart
+
+- name: "cassandra{{ cassandra_relocatable_suffix }} drain node"
+  command: nodetool{{ cassandra_relocatable_suffix }} drain
+  failed_when: false
+  changed_when: false
+  tags:
+    - restart
+    - stop
+    - disable
+
+- name: "cassandra{{ cassandra_relocatable_suffix }} service is stopped"
+  service:
+    name: "cassandra{{ cassandra_relocatable_suffix }}"
+    state: stopped
+  tags:
+    - restart
+    - stop
+    - disable
+
+- name: "cassandra{{ cassandra_relocatable_suffix }} service is disabled"
+  shell: if systemctl is-enabled --quiet cassandra{{ cassandra_relocatable_suffix }}; then systemctl disable cassandra{{ cassandra_relocatable_suffix }} && echo disable_ok ; fi
+  register: output
+  changed_when: "'disable_ok' in output.stdout"
+  tags:
+    - disable
+
+- name: "cassandra{{ cassandra_relocatable_suffix }} jmx port destroyed (≤90 sec)"
+  wait_for:
+    port: "{{ cassandra_jmx_port }}"
+    delay: 10
+    timeout: 90
+    state: stopped
+  tags:
+    - restart
+    - stop
+    - disable
+
+- name: "cassandra{{ cassandra_relocatable_suffix }} service is restarted"
+  service:
+    name: "cassandra{{ cassandra_relocatable_suffix }}"
+    state: restarted
+  tags:
+    - restart
+
+- name: "be sure cassandra{{ cassandra_relocatable_suffix }} service is running"
+  service:
+    name: "cassandra{{ cassandra_relocatable_suffix }}"
+    state: started
+  tags:
+    - restart
+    - start
+
+- name: node status is UJ or UN
+  command: bash -c 'nodetool{{ cassandra_relocatable_suffix }} status | grep "{{ ansible_default_ipv4.address }}\s" | grep -e "^U[JN]" | wc -l'
+  register: result
+  until: result.stdout == "1"
+  retries: 300
+  delay: 10
+  changed_when: false
+  tags:
+    - restart
+    - start
+
+- name: check listening cql port (≤1800 sec)
+  wait_for:
+    host: "{{ ansible_default_ipv4.address }}"
+    port: "{{ cassandra_native_transport_port }}"
+    state: started
+    timeout: 1800
+  tags:
+    - restart
+    - start
+
+- name: cassandra wait for gossip schema agreement (=40 sec)
+  wait_for:
+    timeout: 40
+  tags:
+    - restart
+    - start
+
+- name: deployment finish annotation
+  uri:
+    method: POST
+    status_code: 201
+    url: "{{ cassandra_restart_annotations_uri }}"
+    body_format: json
+    body: {"desc": "Нода {{ ansible_hostname }} кластера {{ cassandra_cluster_monitoring_alias }} стартовала Рестарт запускал(а) {{ cassandra_restart_triggered_by }}", "tags": "{{ cassandra_cluster_monitoring_alias }}, {{ ansible_hostname }}, Cassandra, restart"}
+  failed_when: false
+  delegate_to: localhost
+  when: cassandra_restart_annotations_on
+  tags:
+    - restart
+
+
+- name: "send a message to MM({{ cassandra_restart_mm_url }})"
+  ansible.builtin.uri:
+    url: "{{ cassandra_restart_mm_url }}/hooks/{{ cassandra_restart_mm_incoming_webhook }}"
+    method: POST
+    body: |
+      {
+      "channel":"{{ item }}",
+      "attachments": [
+          {
+            "fallback": "Restart Notification",
+            "color": "#27ae60",
+            "title": "Завершён рестарт кластера Cassandra",
+            "fields": [
+                {
+                    "short":true,
+                    "title":"Название кластера",
+                    "value":"{{ cassandra_cluster_monitoring_alias }}"
+                },
+                {
+                    "short":true,
+                    "title":"Кто запустил и контролирует",
+                    "value":"{{ cassandra_restart_triggered_by }}"
+                },
+                {
+                    "short":false,
+                    "title":"!",
+                    "value":"Триггеры про недоступные ноды должны вернуться в состояние `OK` в течении нескольких минут"
+                },
+                ]}]}
+    status_code: 200
+    body_format: json
+  changed_when: false
+  ignore_errors: True
+  no_log: True
+  with_items: "{{ cassandra_restart_mm_notification_channel }}"
+  when:
+    - cassandra_restart_notifications_on
+    - inventory_hostname == ansible_play_hosts_all[-1]
+  tags:
+    - restart

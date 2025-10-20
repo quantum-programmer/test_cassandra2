@@ -1,0 +1,27 @@
+- name: Add an Apt signing key, uses whichever key is at the URL
+  ansible.builtin.apt_key:
+    url: "{{ java_liberica_key_url }}"
+    state: present
+
+- name: "[ Liberica ] Add repository into sources list"
+  ansible.builtin.apt_repository:
+    repo: "{{ item }}"
+    state: present
+    update_cache: true
+  with_items: "{{ java_repository_list.ubuntu.liberica }}"
+
+- name: "[ Liberica ] Install java"
+  ansible.builtin.apt:
+    name: "{{ java_liberica_name }}"
+    state: present
+  when: not ansible_check_mode
+
+- name: "[ Liberica ] Select alternatives java"
+  community.general.alternatives:
+    name: java
+    link: /usr/bin/java
+    path: "{{ java_liberica_path | trim }}/bin/java"
+
+- name: "[ ALL ] Export java_home"
+  ansible.builtin.include_tasks: export_java_home.yml
+  when: java_export_home

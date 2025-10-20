@@ -1,0 +1,13 @@
+---
+repo_nexus_apt_keyfile: /etc/apt/keyrings/kontur_nexus.asc
+repo_nexus_apt_keyfile_dearmored: /etc/apt/keyrings/kontur_nexus.gpg
+repo_nexus_apt_key_fingerprint: C5FD001CAC332FE2E61EC565E4FFF9AAFB5695FD
+repo_ubuntu_mirror_initial:
+  - repo_ubuntu_mirror_original: "http://ru.archive.ubuntu.com/ubuntu"
+    repo_ubuntu_mirror_kontur: "mirror://mirrorlist-ubuntu.kontur.host/mirrors.txt"
+  - repo_ubuntu_mirror_original: "http://us.archive.ubuntu.com/ubuntu"
+    repo_ubuntu_mirror_kontur: "mirror://mirrorlist-ubuntu.kontur.host/us_mirrors.txt"
+  - repo_ubuntu_mirror_original: "http://archive.ubuntu.com/ubuntu"
+    repo_ubuntu_mirror_kontur: "mirror://mirrorlist-ubuntu.kontur.host/archive_mirrors.txt"
+  - repo_ubuntu_mirror_original: "http://security.ubuntu.com/ubuntu/"
+    repo_ubuntu_mirror_kontur: "mirror://mirrorlist-ubuntu.kontur.host/security_mirrors.txt"

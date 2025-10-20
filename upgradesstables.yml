@@ -1,0 +1,38 @@
+- name: Апгрейд версии сстейблов
+  hosts: db
+  serial: 1
+  tasks:
+    - name: Выключить автокомпакшен
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} disableautocompaction"
+
+    - name: Отключить CQL
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} disablebinary"
+
+    - name: Запомниить число одновременных компакшенов
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} getconcurrentcompactors | grep -o '[[:digit:]]*'"
+      register: _concurrentcompactors
+
+    - name: Установить число одновременных компакшенов {{ cassandra_concurrent_compactors | default(1) }}
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} setconcurrentcompactors {{ cassandra_concurrent_compactors | default(1) }}"
+
+    - name: Запомниить скорость компакшена
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} getcompactionthroughput | grep -o '[[:digit:]]*'"
+      register: _compactionthroughput
+
+    - name: Снять ограничение на скорость компакшена
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} setcompactionthroughput 0"
+
+    - name: Выполнить апгрейд версии сстейблов
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} upgradesstables"
+
+    - name: Восстановить число одновременных компакшенов
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} setconcurrentcompactors {{ _concurrentcompactors.stdout }}"
+
+    - name: Восстановить скорость компакшена
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} setcompactionthroughput {{ _compactionthroughput.stdout }}"
+
+    - name: Включить CQL
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} enablebinary"
+
+    - name: Включить автокомпакшен
+      ansible.builtin.shell: "nodetool{{ cassandra_relocatable_suffix }} enableautocompaction"

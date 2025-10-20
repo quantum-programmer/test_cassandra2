@@ -1,0 +1,38 @@
+---
+
+- name: get cluster status on Reaper
+  uri:
+    url: '{{ cassandra_repair_reaper_protocol }}://{{ cassandra_repair_reaper_host }}:{{ cassandra_repair_reaper_port }}/cluster/{{ cassandra_repair_cluster_name|lower|replace(" ", "") }}' # noqa 204
+    method: GET
+    status_code: [200, 404]
+  register: cassandra_repair_status_before
+  changed_when: False
+  run_once: True
+
+- name: cluster has been added to Reaper without JMX authentication
+  uri:
+    url: '{{ cassandra_repair_reaper_protocol }}://{{ cassandra_repair_reaper_host }}:{{ cassandra_repair_reaper_port }}/cluster?seedHost={{ ansible_hostname }}&jmxPort={{ cassandra_repair_cluster_jmx_port }}' # noqa 204
+    method: POST
+    status_code: 201
+  register: cassandra_repair_status_after
+  changed_when: cassandra_repair_status_after.status == 201
+  when:
+    - cassandra_repair_status_before.status == 404
+    - cassandra_repair_cluster_jmx_username is undefined
+    - cassandra_repair_cluster_jmx_password is undefined
+  run_once: True
+
+- name: cluster has been added to Reaper with JMX authentication
+  uri:
+    url: '{{ cassandra_repair_reaper_protocol }}://{{ cassandra_repair_reaper_host }}:{{ cassandra_repair_reaper_port }}/cluster/auth?seedHost={{ ansible_hostname }}&jmxPort={{ cassandra_repair_cluster_jmx_port }}&jmxUsername={{ cassandra_repair_cluster_jmx_username }}&jmxPassword={{ cassandra_repair_cluster_jmx_password }}' # noqa 204
+    method: POST
+    status_code: 201
+  register: cassandra_repair_status_after
+  changed_when: cassandra_repair_status_after.status == 201
+  when:
+    - cassandra_repair_status_before.status == 404
+    - cassandra_repair_cluster_jmx_username is defined
+    - cassandra_repair_cluster_jmx_password is defined
+  run_once: True
+
+- include: complete.yml

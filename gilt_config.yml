@@ -1,0 +1,5 @@
+- git: git@git.skbkontur.ru:DBaaS/ansible-dbaas/playbooks/cassandra.git
+  version: master
+  files:
+    - src: gilt_deploy
+      dst: ./gilt.yml

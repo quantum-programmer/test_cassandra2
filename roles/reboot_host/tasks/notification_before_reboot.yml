@@ -1,0 +1,42 @@
+- name: "send a message to MM ({{ cassandra_restart_mm_url }})"
+  ansible.builtin.uri:
+    url: "{{ cassandra_restart_mm_url }}/hooks/{{ cassandra_restart_mm_incoming_webhook }}"
+    method: POST
+    body: |
+      {
+      "channel":"{{ item }}",
+      "attachments": [
+          {
+            "fallback": "Restart Notification",
+            "color": "#FF8000",
+            "title": "Запущен рестарт кластера Cassandra",
+            "fields": [
+                {
+                    "short":true,
+                    "title":"База данных",
+                    "value":"Cassandra"
+                },
+                {
+                    "short":true,
+                    "title":"Название кластера",
+                    "value":"{{ cassandra_cluster_monitoring_alias }}"
+                },
+                {
+                    "short":true,
+                    "title":"Кто запустил и контролирует",
+                    "value":"{{ cassandra_restart_triggered_by }}"
+                },
+                {
+                    "short":false,
+                    "title":"!",
+                    "value":"Возможно хосты будут перезагружены. Во время рестарта каждого хоста могут приходить уведомления о недоступности нод в кластере. Реагировать на них не нужно "
+                }]}]}
+    status_code: 200
+    body_format: json
+  changed_when: false
+  ignore_errors: True
+  no_log: True
+  with_items: "{{ cassandra_restart_mm_notification_channel }}"
+  when:
+    - cassandra_restart_notifications_on
+    - inventory_hostname == ansible_play_hosts_all[0]

@@ -1,0 +1,28 @@
+galaxy_info:
+  author: "ansible_support"
+  role_name: java
+  namespace: skbkontur
+  description: java for install java
+  company: SKB Kontur
+  license: Private use
+  min_ansible_version: '2.10'
+  platforms:
+    - name: Ubuntu
+      versions:
+        - bionic
+        - focal
+        - jammy
+        - noble
+    - name: Debian
+      versions:
+        - buster
+        - stretch
+    - name: EL
+      versions:
+        - '9'
+        - '8'
+        - '7'
+  galaxy_tags:
+    - java
+
+dependencies: []

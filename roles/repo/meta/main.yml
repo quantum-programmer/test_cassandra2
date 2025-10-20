@@ -1,0 +1,45 @@
+---
+# meta file for repo
+galaxy_info:
+  role_name: repo
+  namespace: kontur
+  author: "@lila"
+  description: installed kontur repo
+  support_chat: "#infra_support"
+  template_version: 1.0
+  company: SKB Kontur
+  license: Private use
+  min_ansible_version: 2.9
+  platforms:
+    - name: Ubuntu
+      versions:
+        - 2004
+        - 1804
+    - name: Debian
+      versions:
+        - 10
+        - 9
+    - name: CentOS
+      versions:
+        - 8
+        - 7
+  galaxy_tags:
+    - repo
+  # Наша (контур) доработка зависимостей
+  # Позволят просто подтянуть зависимости в папку remote_roles и использовать по требованию
+  # например в одной из веток выполнения, или при опредлененных параметрах.
+  # Отличие от модуля dependencies в необязательности их запуска перед выполнением роли
+  # Должна находится внутри galaxy_info т.к ansible проверяет, что нет никаких лишних тегов внутри meta/main.yml
+  # Подробнее тут https://github.com/WeslyG/apm
+  optional_dependencies: []
+# - src: git@git.skbkontur.ru:ansible/java.git
+#   scm: git
+#   version: origin/master
+
+# Указанные в этом разделе зависимости будут железно установленны
+# ДО начала выполнения роли! Повлиять на их выполнение можно только указав дефолтные переменные в файле роли.
+# Управлять поведением зависимостей можно только меняя их местами. (верхняя выполнится первой)
+dependencies: []
+#   - src: git@git.skbkontur.ru:ansible/java.git
+#     scm: git
+#     version: origin/master

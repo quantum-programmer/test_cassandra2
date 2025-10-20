@@ -1,0 +1,23 @@
+---
+- name: "[ RHEL/AlmaLinux ] Add Vector repository file"
+  template:
+    src: "etc/yum.repos.d/vector.repo.j2"
+    dest: "/etc/yum.repos.d/vector.repo"
+    force: true
+    backup: true
+  when: vector_repo == "original"
+
+- name: "[ RHEL/AlmaLinux ] Download the Vector rpm"
+  get_url:
+    url: "{{ vector_download_url }}/vector-{{ vector_version }}.x86_64.rpm"
+    dest: "/tmp/vector-{{ vector_version }}.x86_64.rpm"
+    mode: "644"
+  when: vector_repo == "nexus"
+
+- name: "[ RHEL/AlmaLinux ] Install Vector rpm from the file"
+  ansible.builtin.package:
+    name: "/tmp/vector-{{ vector_version }}.x86_64.rpm"
+    state: "{{ vector_package_state }}"
+    update_cache: true
+    disable_gpg_check: yes
+  when: vector_repo == "nexus"

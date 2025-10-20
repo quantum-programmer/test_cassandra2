@@ -1,0 +1,5 @@
+- git: git@git.skbkontur.ru:ansible/molecule/requirements.git
+  version: master
+  files:
+    - src: requirements.txt
+      dst: ./requirements.txt

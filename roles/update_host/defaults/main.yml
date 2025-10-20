@@ -1,0 +1,7 @@
+update_host_excluded_packages: ansible,jmxtrans,java*,logstash*,reaper,filebeat,kibana,bellsoft-java*,telegraf,vector
+
+# Чтобы не хранить 5 версий kernel на хосте, можно указать меньшее количество версий пакетов
+update_host_yum_installonly_limit: 2
+# минимальное значение 2
+
+update_host_skip_update: 0

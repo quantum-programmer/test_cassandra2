@@ -1,0 +1,48 @@
+# Взял у команды PG, но примеров многостроковых логов пока не нашёл, поэтому закоментировано
+#codec {
+#  multiline {
+#    pattern => "^%{SYSLOGTIMESTAMP} "
+#    negate => true
+#    what => "previous"
+#    max_lines => 10000
+#  }
+#}
+
+filter {
+  if "syslog" in [tags] {
+    grok {
+      match => {
+        "message" => [
+          "%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:host} (?<program>ansible)-%{PROG:ansible_module}: \[%{LOGLEVEL:level}\] %{GREEDYDATA:message}",
+          "%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:host} (?<program>ansible)-%{PROG:ansible_module}: %{GREEDYDATA:message}",
+          "%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:host} %{PROG:program}(\[%{POSINT:pid:int}\])?: (\[ )?%{LOGLEVEL:level}( ?\])?:? %{GREEDYDATA:message}",
+          "%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:host} %{PROG:program}(\[%{POSINT:pid:int}\])?: \<%{LOGLEVEL:level}\>  \[%{BASE16FLOAT}\] %{GREEDYDATA:message}",
+          "%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:host} %{PROG:program}(?:\[%{POSINT:pid:int}\])?: %{GREEDYDATA:message}"
+        ]
+      }
+      overwrite => [ "message" ]
+    }
+    date {
+      match => [ "timestamp", "MMM  d HH:mm:ss", "MMM dd HH:mm:ss" ]
+    }
+# Почему-то тэг проставляется всем сообщениям, а не только обрезанным. Поэтому не понятно, есть ли образанные
+#    truncate {
+#      fields => ["message"]
+#      length_bytes => 400000
+#      add_tag => "too_long_message"
+#    }
+    mutate {
+      {% if logstash_syslog_add_fields is defined -%}
+      {% for field in logstash_syslog_add_fields -%}
+      add_field => ["{{ field.name }}", "{{ field.value }}"]
+      {% endfor -%}
+      {% endif -%}
+      replace => {
+        "host" => "{{ ansible_hostname }}"
+      }
+    }
+    if [program] == "ipmievd" {
+      drop { }
+    }
+  }
+}

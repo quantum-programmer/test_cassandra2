@@ -1,0 +1,18 @@
+#jinja2:lstrip_blocks: True
+{% if vector_config_type == 'toml' %}
+# Set global options
+data_dir = "{{ vector_config['data_dir'] }}"
+
+{% for key, value in vector_config.items() %}
+  {% if value is mapping %}
+[{{ key }}]
+    {% for subkey, subvalue in value.items() %}
+{{ subkey }} = {{ subvalue | to_json }}
+    {% endfor %}
+  {% endif %}
+
+{% endfor %}
+{% elif vector_config_type == 'yaml' %}
+
+{{ vector_config | to_nice_yaml(indent=2) }}
+{% endif %}

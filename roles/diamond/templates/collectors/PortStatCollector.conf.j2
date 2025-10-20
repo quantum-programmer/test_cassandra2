@@ -1,0 +1,8 @@
+enabled = {{ diamond_portstat_enabled }}
+path_prefix = {{ diamond_metrics_prefix }}.system
+
+[port]
+{% for key, value in diamond_portstat_ports.items() %}
+  [["{{ key }}"]]
+    number = "{{ value }}"
+{% endfor %}

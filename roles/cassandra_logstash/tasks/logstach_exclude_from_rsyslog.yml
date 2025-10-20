@@ -1,0 +1,8 @@
+- name: Exclude logstash logs from /var/log/messages
+  template:
+    dest: "/etc/rsyslog.d/logstash{{ cassandra_logstash_relocatable_suffix }}.conf"
+    src: logstash.rsyslog.conf.j2
+    owner: root
+    group: root
+    mode: 0644
+  notify: restart rsyslog

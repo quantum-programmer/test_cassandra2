@@ -1,0 +1,36 @@
+---
+- name: "[ Python2 - CentOS ] Remove conflict package"
+  package:
+    name: "{{ python_package_remove }}"
+    state: absent
+  when: python_package_remove
+
+- name: "[ Python2 - CentOS ] Installing Python packages"
+  package:
+    name: "{{ python2_package_install + python_package_install }}"
+    state: present
+  when:
+    - python2_package_install
+    - python_package_install
+
+# - name: "[ Python2 - CentOS ] Download the pip installation script"
+#   get_url:
+#     url: https://bootstrap.pypa.io/pip/2.7/get-pip.py
+#     dest: /tmp/get-pip.py
+#   when: python2_pip_version_output is not defined or python2_pip_version_output.stdout.split('.')[0] | int < 20
+
+- name: "[ Python2 - CentOS ] Download the pip installation script"
+  copy:
+    src: files/get-pip.py
+    dest: /tmp/get-pip.py
+  when: python2_pip_version_output is not defined or python2_pip_version_output.stdout[:3]|int is version_compare('20', '<')
+
+- name: "[ Python2 - CentOS ] Installing pip"
+  command: python2 /tmp/get-pip.py
+  when: python2_pip_version_output is not defined or python2_pip_version_output.stdout[:3]|int is version_compare('20', '<')
+
+- name: "[ Python2 - CentOS ] Installing pip packages"
+  pip:
+    name: "{{ python_pip_package_install }}"
+    state: present
+  when: python_pip_package_install

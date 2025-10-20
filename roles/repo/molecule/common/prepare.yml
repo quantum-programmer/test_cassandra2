@@ -1,0 +1,80 @@
+---
+# check mode не работает на Debian без установки данного пакета!
+# get_url в check mode ожидает, что каталог dest существует!
+- name: Prepare
+  hosts: all
+  become: true
+  become_user: root
+  tasks:
+  - name: Debug
+    ansible.builtin.debug:
+      msg: "{{ ansible_distribution }} : {{ ansible_distribution_major_version }}"
+
+  - name: Install python-apt
+    ansible.builtin.apt:
+      update_cache: true
+      name: "python-apt"
+    when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int < 11) or
+          (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int < 22)
+
+  - name: Install python3-apt
+    ansible.builtin.apt:
+      update_cache: true
+      name:
+        - python3-apt
+        - gnupg
+    when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int >= 11) or
+          (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int >= 22)
+
+  - name: Install apt utils
+    ansible.builtin.apt:
+      update_cache: true
+      name: apt-utils
+    when: ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int == 16
+
+  - name: Keyrings directory must be created for get_url task
+    ansible.builtin.file:
+      path: "/etc/apt/keyrings"
+      owner: root
+      group: root
+      mode: '0755'
+      state: directory
+    when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int < 11) or
+          (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int < 22)
+
+  - name: Add Kontur repositories to a /etc/apt/sources.list
+    when: (ansible_distribution | lower == 'debian') or
+          (ansible_distribution | lower == 'ubuntu')
+    block:
+      - name: Download Nexus apt repository key
+        ansible.builtin.get_url:
+          url: https://nexus.kontur.host/repository/kontur-raw-keys/SKBKontur/aptkey
+          dest: "/usr/share/keyrings/kontur-apt-{{ ansible_distribution | lower }}{{ ansible_distribution_major_version }}.asc"
+          owner: root
+          group: root
+          mode: "0644"
+          force: true
+
+      - name: Nexus apt repository key should not be ascii-armored
+        ansible.builtin.command: gpg --yes --dearmor \
+                                  --output /usr/share/keyrings/kontur-apt-{{ ansible_distribution | lower }}{{ ansible_distribution_major_version }}.gpg \
+                                  /usr/share/keyrings/kontur-apt-{{ ansible_distribution | lower }}{{ ansible_distribution_major_version }}.asc
+        register: gpg_output
+        changed_when: gpg_output.rc != 0
+
+      - name: Sources.list must be created for get_url task
+        ansible.builtin.file:
+          path: "/etc/apt/sources.list"
+          owner: root
+          group: root
+          mode: '0755'
+          state: touch
+
+      - name: Add a repository to a file /etc/apt/sources.list
+        ansible.builtin.lineinfile:
+          path: "/etc/apt/sources.list"
+          line: "deb [signed-by=/usr/share/keyrings/kontur-apt-{{ ansible_distribution | lower }}{{ ansible_distribution_major_version }}.gpg] \
+                  https://nexus.kontur.host/repository/kontur-apt-{{ ansible_distribution | lower }}{{ ansible_distribution_major_version }}/ \
+                  {{ ansible_distribution_release }} main"
+          state: present
+          create: false

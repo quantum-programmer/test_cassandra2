@@ -1,0 +1,41 @@
+---
+- name: Try connection under target user
+  ansible.builtin.wait_for_connection:
+    timeout: "{{ pandora_ssh_fallback_try_connection_timeout }}"
+  ignore_errors: true
+  register: try_connection_target_user_task
+  when: pandora_ssh_fallback_mode|bool
+
+- name: Fallback
+  when:
+    - pandora_ssh_fallback_mode|bool
+    - try_connection_target_user_task is failed
+    - try_connection_target_user_task.msg.find('Permission denied') != -1
+  block:
+    - name: Resolve fallback vars
+      ansible.builtin.set_fact:
+        pandora_ssh_fallback_user_password_resolved: "{{ pandora_ssh_fallback_user_password | default(ansible_password) | default(omit) }}"
+        pandora_ssh_fallback_user_ssh_key_file_resolved: "{{ pandora_ssh_fallback_user_ssh_key_file | default(ansible_ssh_private_key_file) | default(omit) }}"
+
+    - name: Install pandora under fallback user
+      ansible.builtin.include_tasks: install.yml
+      vars:
+        ansible_user: "{{ pandora_ssh_fallback_user_name }}"
+        ansible_password: "{{ pandora_ssh_fallback_user_password_resolved | default(omit) }}"
+        ansible_ssh_private_key_file: "{{ pandora_ssh_fallback_user_ssh_key_file_resolved | default(omit) }}"
+
+    - name: Check connection under target user
+      ansible.builtin.wait_for_connection:
+        timeout: "{{ pandora_ssh_fallback_check_connection_timeout }}"
+
+- name: Install pandora under target user
+  ansible.builtin.include_tasks: install.yml
+  when:
+    - not pandora_ssh_fallback_mode or try_connection_target_user_task is succeeded
+    - not pandora_ssh_delete
+
+- name: Uninstall pandora under target user
+  ansible.builtin.include_tasks: uninstall.yml
+  when:
+    - not pandora_ssh_fallback_mode or try_connection_target_user_task is succeeded
+    - pandora_ssh_delete

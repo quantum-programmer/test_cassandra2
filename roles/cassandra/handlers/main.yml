@@ -1,0 +1,14 @@
+- name: restart cassandra
+  set_fact:
+    cassandra_restart: True
+
+- name: reload firewalld
+  command: firewall-cmd --reload
+
+- name: update systemd
+  command: /usr/bin/systemctl daemon-reload
+
+- name: restart rsyslog
+  systemd:
+    name: rsyslog
+    state: restarted

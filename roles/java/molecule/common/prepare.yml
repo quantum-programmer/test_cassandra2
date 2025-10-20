@@ -1,0 +1,45 @@
+# check mode не работает на Debian без установки данного пакета!
+- name: Prepare Debian
+  hosts: all
+  become: true
+  become_user: root
+  tasks:
+    - name: Install python-apt
+      ansible.builtin.apt:
+        name: 
+          - python-apt
+          - gnupg
+        update_cache: true
+      when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int < 11) or
+            (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int < 22)
+    
+    - name: Create directoty for keyring file
+      ansible.builtin.file:
+        state: directory
+        path: /etc/apt/keyrings
+        owner: root
+        group: root
+        mode: '0755'
+      when: (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int <= 20)
+
+    - name: Install python3-apt
+      ansible.builtin.apt:
+        name:
+          - python3-apt
+          - gnupg
+        update_cache: true
+      when: (ansible_distribution | lower == 'debian' and ansible_distribution_major_version | int >= 11) or
+            (ansible_distribution | lower == 'ubuntu' and ansible_distribution_major_version | int >= 22)
+
+- name: Fix repos on CentOS 8
+  hosts: all
+  become: true
+  become_user: root
+  roles:
+    - role: repo
+      when:
+        - ansible_distribution | lower == "centos"
+        - ansible_distribution_major_version == "8"
+      vars:
+        repo_original: False
+        repo_installed: False

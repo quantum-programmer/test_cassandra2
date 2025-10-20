@@ -1,0 +1,27 @@
+- name: "[ Openjdk ] Add repository into sources list"
+  ansible.builtin.apt_repository:
+    repo: "{{ item }}"
+    state: present
+    update_cache: true
+  with_items: "{{ java_repository_list.ubuntu.openjdk }}"
+
+- name: "[ Openjdk ] Install java"
+  ansible.builtin.apt:
+    name: "{{ java_openjdk_name }}"
+    state: present
+  when: not ansible_check_mode
+
+- name: "[ Openjdk ] Updated tzdata"
+  ansible.builtin.apt:
+    name: tzdata
+    state: present
+
+- name: "[ Openjdk ] Select alternatives java"
+  community.general.alternatives:
+    name: java
+    link: /usr/bin/java
+    path: "{{ java_openjdk_path }}/bin/java"
+
+- name: "[ ALL ] Export java_home"
+  ansible.builtin.include_tasks: export_java_home.yml
+  when: java_export_home

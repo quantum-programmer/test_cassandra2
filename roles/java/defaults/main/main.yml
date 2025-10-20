@@ -1,0 +1,31 @@
+ansible_state_path: "/home/ansible/state"
+
+java_vendor: "liberica" # openjdk oracle zulu liberica
+java_type: "jdk" # jre jdk
+java_version: 11
+# java_subversion: 242
+
+java_export_home: True
+
+java_repository_list:
+  ubuntu:
+    liberica:
+      - "deb [arch=amd64] https://package-mirrors.kontur.host/apt.bell-sw.com/ stable main"
+    openjdk:
+      - "ppa:openjdk-r/ppa"
+    oracle:
+      - "ppa:linuxuprising/java"
+    zulu:
+      - "deb [arch=amd64] https://package-mirrors.kontur.host/repos.azul.com/zulu/deb/ stable main"
+  debian:
+    liberica:
+      - "deb [arch=amd64] https://package-mirrors.kontur.host/apt.bell-sw.com/ stable main"
+    openjdk:
+      - "deb http://archive.debian.org/debian stretch main"
+      - "deb http://archive.debian.org/debian stretch-backports main"
+    oracle:
+      - "deb http://ppa.launchpad.net/linuxuprising/java/ubuntu bionic main"
+    zulu:
+      - "deb [arch=amd64] https://package-mirrors.kontur.host/repos.azul.com/zulu/deb/ stable main"
+
+java_oracle_repository_key: "EA8CACC073C3DB2A"

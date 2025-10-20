@@ -1,0 +1,79 @@
+---
+- name: "[ INCLUDE ] Include {{ ansible_distribution|lower }} tasks"
+  include_tasks: "{{ ansible_distribution|lower }}.yml"
+
+- name: "[ All ] Install Vector packages from the repo"
+  ansible.builtin.package:
+    name: "{{ vector_package_name }}"
+    state: "{{ vector_package_state }}"
+    update_cache: true
+  when: vector_repo == "original"
+
+- name: "[ All ] Check that the directories for vector installation exists"
+  file:
+    name: "{{ item }}"
+    state: directory
+    owner: "{{ vector_user }}"
+    group: "{{ vector_group }}"
+    recurse: yes
+  with_items:
+    - "/etc/vector/vector.d"
+    - "/etc/vector/vector.d/sources"
+    - "/etc/vector/vector.d/transforms"
+    - "/etc/vector/vector.d/sinks"
+    - "{{ vector_data_dir }}"
+
+- name: "[ All ] Config must be created"
+  template:
+    src: "vector.j2"
+    dest: "/etc/vector/vector.{{ vector_config_type }}"
+    owner: "{{ vector_user }}"
+    group: "{{ vector_group }}"
+  no_log: true
+  notify: restart_vector
+
+- name: "[ All ] Config sources must be created"
+  template:
+    src: "component.j2"
+    dest: "/etc/vector/vector.d/sources/{{ item.name }}.{{ vector_config_type }}"
+    owner: "{{ vector_user }}"
+    group: "{{ vector_group }}"
+  with_items: "{{ vector_components.sources }}"
+  no_log: true
+  notify: restart_vector
+
+- name: "[ All ] Config transforms must be created"
+  template:
+    src: "component.j2"
+    dest: "/etc/vector/vector.d/transforms/{{ item.name }}.{{ vector_config_type }}"
+    owner: "{{ vector_user }}"
+    group: "{{ vector_group }}"
+  with_items: "{{ vector_components.transforms }}"
+  no_log: true
+  notify: restart_vector
+
+- name: "[ All ] Config sinks must be created"
+  template:
+    src: "component.j2"
+    dest: "/etc/vector/vector.d/sinks/{{ item.name }}.{{ vector_config_type }}"
+    owner: "{{ vector_user }}"
+    group: "{{ vector_group }}"
+  with_items: "{{ vector_components.sinks }}"
+  no_log: true
+  notify: restart_vector
+
+- name: "[ All ] Configure systemd service for vector"
+  template:
+    src: "vector.service.j2"
+    dest: "/usr/lib/systemd/system/vector.service"
+    mode: "0644"
+  notify:
+    - update_systemd
+    - restart_vector
+
+- name: "[ All ] Ensure vector is enabled and started"
+  service:
+    daemon_reload: yes
+    name: vector.service
+    state: started
+    enabled: yes

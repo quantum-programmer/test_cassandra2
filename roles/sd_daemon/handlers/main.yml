@@ -1,0 +1,13 @@
+---
+- name: daemon reload
+  systemd:
+    daemon_reload: true
+
+- name: restart sd_daemon
+  service:
+    name: sd_daemon{{ sd_daemon_relocatable_suffix }}
+    state: restarted
+    enabled: yes
+  throttle: 1
+  when:
+    - not ansible_check_mode

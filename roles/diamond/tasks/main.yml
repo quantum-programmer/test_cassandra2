@@ -1,0 +1,95 @@
+- name: be sure psutil is installed
+  yum: name=python-psutil-4.3.1 state=present
+
+- name: add diamond user
+  user: name=diamond state=present system=yes createhome=no
+
+- name: diamond install
+  pip: name=diamond state=present
+  notify: restart diamond
+
+- name: copy diamond systemd config
+  template: src=diamond.service.j2 dest=/usr/lib/systemd/system/diamond.service
+  notify:
+    - update systemd
+    - restart diamond
+  tags: config
+
+- name: diamon etc path must be created
+  file: path="{{ item }}" state=directory
+  with_items:
+    - /etc/diamond/handlers
+    - /etc/diamond/collectors
+  tags: config
+
+- name: copy diamond config
+  template: src=diamond.conf.j2 dest=/etc/diamond/diamond.conf
+  notify: restart diamond
+  tags: config
+
+- name: copy diamond GraphiteHandler config
+  template: src=GraphiteHandler.conf.j2 dest=/etc/diamond/handlers/GraphiteHandler.conf
+  notify: restart diamond
+  tags: config
+
+- name: diamond user must belong to docker group
+  user: name="diamond" groups="docker" append=yes
+  when: diamond_docker_enabled|bool
+  tags: config
+
+- name: ensure docker-py is installed
+  pip: name=docker-py state=present
+  notify: restart diamond
+  when: diamond_docker_enabled|bool
+
+- name: dependencies for redis collector are installed
+  pip: name=redis state=present
+  when: diamond_redis_enabled|bool
+  tags: config
+
+- name: pymongo must be installed
+  pip: name=pymongo state=present
+  when: diamond_mongodb_enabled|bool
+
+- name: be sure pyrabbit is installed and up-to-date
+  pip: name=pyrabbit state=present
+  when: diamond_rabbitmq_enabled|bool
+
+- name: psycopg2 must be installed
+  pip: name=psycopg2 state=present
+  when: diamond_postgres_enabled|bool
+
+- name: copy diamond CPUCollector config
+  template: src="collectors/{{ item }}.conf.j2" dest="/etc/diamond/collectors/{{ item }}.conf"
+  notify: restart diamond
+  with_items:
+    - CPUCollector
+    - DiskSpaceCollector
+    - DiskUsageCollector
+    - MemoryCollector
+    - NetworkCollector
+    - LoadAverageCollector
+    - DockerCollector
+    - ElasticSearchCollector
+    - ZookeeperCollector
+    - KafkaCollector
+    - KafkaConsumerLagCollector
+    - RedisCollector
+    - HAProxyCollector
+    - HadoopCollector
+    - MemcachedCollector
+    - MongoDBCollector
+    - NginxCollector
+    - NtpdCollector
+    - RabbitMQCollector
+    - SupervisordCollector
+    - ProcessResourcesCollector
+    - PortStatCollector
+    - PostgresqlCollector
+    - UptimeCollector
+
+- name: be sure owns /var/log/diamond
+  file: path=/var/log/diamond state=directory owner=diamond group=diamond
+
+- name: be sure diamond is running and enabled
+  service: name=diamond state=started enabled=yes

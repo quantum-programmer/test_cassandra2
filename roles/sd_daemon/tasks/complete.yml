@@ -1,0 +1,4 @@
+---
+- name: Set completed role fact
+  set_fact:
+    "sd_daemon_installed": True

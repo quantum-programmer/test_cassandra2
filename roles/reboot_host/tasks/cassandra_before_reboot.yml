@@ -1,0 +1,73 @@
+- name: Cassandra. Get cluster's current state
+  shell: "set -o pipefail && for i in /usr/bin/nodetool* ; do /bin/bash $i status | grep -E '^(U|D)(N|L|J|M)' | awk '{print $1;}'; done"
+  args:
+    executable: /bin/bash
+  changed_when: false
+  failed_when: false
+  register: cassandra_statuses
+
+- name: Cassandra. Deny reboot if the cluster has !UP or !NORMAL node
+  set_fact:
+    reboot_host_willing_to_reboot: false
+  when:
+    - item.find("UN") == -1
+  loop: "{{ cassandra_statuses.stdout_lines }}"
+
+- name: Cassandra. Deny reboot if nodetool return !0 rc
+  set_fact:
+    reboot_host_willing_to_reboot: false
+  when:
+    - cassandra_statuses.rc != 0 or (cassandra_statuses.stderr_lines|length) != 0
+
+- name: Cassandra. Pre stop tasks
+  block:
+  - name: Cassandra. Execute nodetool disablebinary to stop CQL
+    command: bash -c 'for i in /usr/bin/nodetool* ; do /bin/bash "$i" disablebinary; done'
+    failed_when: false
+    changed_when: false
+    ignore_errors: yes
+    timeout: 120
+
+  - name: Cassandra. Execute nodetool drain
+    command: bash -c 'for i in /usr/bin/nodetool* ; do /bin/bash "$i" drain; done'
+    failed_when: false
+    changed_when: false
+    ignore_errors: yes
+    timeout: 120
+
+  - name: Cassandra. Get cassandra's native ports
+    shell: "set -o pipefail && grep native_transport_port: /usr/share/cassandra*/conf/cassandra.yaml | awk -F' ' '{print $2}'"
+    args:
+      executable: /bin/bash
+    register: cassandra_native_transport_ports
+    changed_when: false
+
+  - name: Cassandra. Check if the cql port is not listened
+    wait_for:
+      host: "{{ ansible_default_ipv4.address }}"
+      port: "{{ item }}"
+      state: stopped
+      timeout: 1800
+    loop: "{{ cassandra_native_transport_ports.stdout_lines }}"
+  when:
+    - reboot_host_willing_to_reboot: true
+
+- name: Cassandra. Shut down all nodes on host
+  block:
+  - name: Cassandra. Get cassandra services
+    shell: "set -o pipefail && systemctl list-units --all cassandra*.service | grep active | grep -v not-found | awk -F ' ' '{print $1}'"
+    args:
+      executable: /bin/bash
+    changed_when: false
+    register: cassandra_services
+
+  - name: Cassandra. Stop cassandra services
+    service:
+      name: "{{ item }}"
+      state: stopped
+      enabled: yes
+    ignore_errors: yes
+    timeout: 120
+    loop: "{{ cassandra_services.stdout_lines }}"
+  when:
+    - reboot_host_willing_to_reboot: true

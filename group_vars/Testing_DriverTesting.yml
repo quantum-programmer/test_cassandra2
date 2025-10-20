@@ -1,0 +1,31 @@
+##universal
+environment_type: "Testing"
+
+##cassandra version
+cassandra_version: "3.11"
+cassandra_download_url: "https://nexus.kontur.host/repository/kontur-yum/centos/zip/apache-cassandra-3.11.11-bin.tar.gz"
+cassandra_download_checksum: "sha256:a5639af781005410995a96f512d505c1def7b70cf5bbbec52e7cd5ff31b6cea3"
+
+##cassandra conf
+cassandra_relocatable_suffix: ""
+cassandra_cluster_name: "DriverTesting"
+cassandra_memtable_allocation_type: "offheap_objects"
+cassandra_compaction_throughput_mb_per_sec: "32"
+cassandra_endpoint_snitch: "GossipingPropertyFileSnitch"
+
+##cassandra heap
+cassandra_max_heap_size: "2G"
+cassandra_heap_newsize: "1G"
+
+cassandra_cqlshrc_relocatable_location: false
+cassandra_authenticator: "PasswordAuthenticator"
+
+#monitoring
+cassandra_cluster_monitoring_alias: "DriverTesting"
+
+# Hosting
+vm_image: Lin-Centos7.9-100Gb
+vm_skip_image_compare: true
+vm_disk_size: 100
+vm_configuration: Std-04C-06G
+vm_network: XLT-dbaas_Admins

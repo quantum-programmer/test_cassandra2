@@ -1,0 +1,15 @@
+cassandra_relocatable_install: true
+cassandra_local_jmx: false
+cassandra_tune_sysctl: true
+cassandra_max_hint_window_in_ms: 86400000 # 1 day
+cassandra_autorestart: true
+cassandra_partitioner: "org.apache.cassandra.dht.Murmur3Partitioner"
+cassandra_endpoint_snitch: "GossipingPropertyFileSnitch"
+cassandra_node_dc: "datacenter1"
+cassandra_auto_snapshot: false
+cassandra_native_transport_max_threads: "1048"
+cassandra_native_transport_max_requests: "1048"
+cassandra_internode_compression: "dc"
+##cassandra_jvm_extra_opts: "-Dcassandra.allow_unsafe_aggressive_sstable_expiration=true"
+cassandra_cqlshrc_relocatable_location: true
+cassandra_num_tokens: 64

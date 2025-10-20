@@ -1,0 +1,24 @@
+
+- name: "[ All ] Create a directory for additional scripts"
+  file:
+    path: "{{ telegraf_additional_scripts_dir }}"
+    state: directory
+    mode: 0755
+
+- name: "[ All ] Install Python requirements for {{ _telegraf_additional_scripts_item.key }}"
+  pip:
+    name: "{{ item }}"
+  loop: "{{ _telegraf_additional_scripts_item.value.python_requirements }}"
+  when: _telegraf_additional_scripts_item.value.python_requirements is defined
+
+- name: "[ All ] Copy additional scripts {{ _telegraf_additional_scripts_item.key }}"
+  copy:
+    src: "{{  _telegraf_additional_scripts_item.key }}"
+    dest: "{{ telegraf_additional_scripts_dir }}"
+    mode: 0644
+
+- name: "[ All ] Copy config additional scripts {{ _telegraf_additional_scripts_item.key }}"
+  template:
+    src: "{{ _telegraf_additional_scripts_item.value.config }}.j2"
+    dest: "{{ telegraf_additional_scripts_dir }}/telegraf_{{ _telegraf_additional_scripts_item.value.config }}"
+  when: _telegraf_additional_scripts_item.value.config is defined

@@ -1,0 +1,6 @@
+- name: Сопоставление виртуалок и проекта для биллинга
+  hosts: db
+  roles:
+    - set_project_on_vmm
+  vars:
+    set_project_on_vmm_project_name: "{{ project_billing_name | default(project_name) }}"

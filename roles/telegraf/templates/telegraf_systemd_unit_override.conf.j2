@@ -1,0 +1,10 @@
+[Service]
+{% if telegraf_umask is defined and telegraf_umask | length > 0 %}
+UMask={{ telegraf_umask }}
+{% endif %}
+{% if telegraf_user is defined and telegraf_user | length > 0 %}
+User={{ telegraf_user }}
+{% endif %}
+{% if telegraf_group is defined and telegraf_group | length > 0 %}
+Group={{ telegraf_group }}
+{% endif %}

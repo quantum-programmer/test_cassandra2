@@ -1,0 +1,8 @@
+- name: Collect interfaces name
+  command: find /sys/class/net -type l -not -lname '*virtual*' -printf '%f\n'
+  changed_when: false
+  register: cmd_output
+
+- name: Save cmd stdout in variable
+  ansible.builtin.set_fact:
+    lldpd_physical_interface_list: "{{ cmd_output.stdout_lines }}"

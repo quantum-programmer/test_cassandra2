@@ -1,0 +1,44 @@
+---
+- name: "[ Python3 - AlmaLinux ] Remove conflict package"
+  package:
+    name: "{{ python_package_remove }}"
+    state: absent
+  when: python_package_remove
+
+- name: "[ Python3 - AlmaLinux ] Check for pip"
+  command: pip --version
+  ignore_errors: true
+  register: pip_check
+  tags:
+    - molecule-idempotence-notest
+
+- name: "[ Python3 - AlmaLinux ] Remove python3-pip"
+  package:
+    name: python3-pip
+    state: absent
+  ignore_errors: true
+  when:
+    - pip_check is not skipped
+    - pip_check.rc != 0
+
+- name: "[ Python3 - AlmaLinux ] Installing Python packages"
+  package:
+    name: "{{ python3_package_install + python_package_install + python3_package_install_for_almalinux }}"
+    state: present
+  when:
+    - python3_package_install
+    - python_package_install
+
+- name: "[ Python3 - AlmaLinux ] Update pip"
+  pip:
+    name: pip
+    state: latest
+    executable: pip3
+  when: python3_pip_version_output.stdout.split('.')[0] | int < 20
+
+- name: "[ Python3 - AlmaLinux ] Installing pip packages"
+  pip:
+    name: "{{ python_pip_package_install }}"
+    state: present
+    executable: pip3
+  when: python_pip_package_install

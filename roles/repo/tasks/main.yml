@@ -1,0 +1,29 @@
+---
+# Determine linux distribution
+- name: Setup ansible_distribution
+  ansible.builtin.setup:
+    gather_subset: distribution
+  when: ansible_distribution is not defined
+
+# Change repo to kontur tasks
+- name: Configure Kontur mirror list
+  ansible.builtin.include_tasks: settokontur/set-{{ ansible_distribution | lower }}.yml
+  when: not repo_original
+
+# Return repo to orig repo tasks
+- name: Configure original mirror list
+  ansible.builtin.include_tasks: settoorig/set-{{ ansible_distribution | lower }}.yml
+  when: repo_original
+
+# Install tasks
+- name: Configure Nexus and repo
+  ansible.builtin.include_tasks: install/install-{{ ansible_distribution | lower }}.yml
+  when: not repo_delete
+
+# Delete tasks
+- name: Delete Nexus and repo
+  ansible.builtin.include_tasks: delete/delete-{{ ansible_distribution | lower }}.yml
+  when: repo_delete
+
+- name: Completed role
+  ansible.builtin.include_tasks: complete.yml

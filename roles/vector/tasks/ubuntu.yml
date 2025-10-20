@@ -1,0 +1,30 @@
+---
+- name: "[ Ubuntu ] Import Vector GPG signing key"
+  apt_key:
+    url: "{{ item }}"
+    state: present
+  with_items: "{{ vector_gpg_key_ubuntu }}"
+  when: vector_repo == "original"
+
+- name: "[ Ubuntu ] Add Vector repository"
+  template:
+    src: "etc/apt/sources.list.d/vector.list.j2"
+    dest: "/etc/apt/sources.list.d/vector.list"
+    force: true
+    backup: true
+  when: vector_repo == "original"
+
+- name: "[ Ubuntu ] Download the Vector deb"
+  get_url:
+    url: "{{ vector_download_url }}/vector_{{ vector_version }}_amd64.deb"
+    dest: "/tmp/vector-{{ vector_version }}_amd64.deb"
+    mode: "644"
+  when: vector_repo == "nexus"
+
+- name: "[ Ubuntu ] Install Vector deb from the file"
+  ansible.builtin.apt:
+    deb: "/tmp/vector-{{ vector_version }}_amd64.deb"
+    state: "{{ vector_package_state }}"
+    update_cache: true
+    allow_unauthenticated: true
+  when: vector_repo == "nexus"

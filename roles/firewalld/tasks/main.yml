@@ -1,0 +1,120 @@
+---
+- name: Delete UFW Ubuntu
+  ansible.builtin.apt:
+    name: ufw
+    state: absent
+    update_cache: true
+  when:
+    - ansible_distribution == 'Ubuntu'
+    - ansible_distribution_major_version | int >= 20
+
+- name: Install firewalld
+  ansible.builtin.package:
+    name: firewalld
+    state: present
+
+- name: Start and enable firewalld
+  ansible.builtin.service:
+    name: firewalld
+    enabled: true
+    state: started
+  when: firewalld_enable
+
+- name: Stop and disable firewalld
+  ansible.builtin.service:
+    name: firewalld
+    enabled: false
+    state: stopped
+  when: not firewalld_enable
+
+- name: Ensure that zone is present
+  ansible.posix.firewalld:
+    zone: '{{ item.zone }}'
+    state: present
+    permanent: true
+  loop: '{{ firewalld_manage_zones }}'
+
+- name: Manage source in zone to firewalld
+  ansible.posix.firewalld:
+    zone: '{{ item.0.zone }}'
+    source: '{{ item.1.source }}'
+    state: '{{ item.1.state | default("enabled") }}'
+    permanent: true
+  with_subelements:
+    - '{{ firewalld_manage_zones }}'
+    - sources
+  when: firewalld_manage_zones | length > 0
+  register: manage_sources
+
+- name: Manage ports to firewalld | Allow ports to firewalld
+  ansible.posix.firewalld:
+    zone: '{{ item.zone | default("public") }}'
+    port: '{{ item.port | default(item) }}'
+    permanent: true
+    state: '{{ item.state | default("enabled") }}'
+    offline: true
+  loop: '{{ firewalld_manage_ports }}'
+  when: firewalld_manage_ports | length > 0
+  register: manage_ports
+
+- name: Reject ports to firewalld
+  ansible.posix.firewalld:
+    port: '{{ item }}'
+    permanent: true
+    state: disabled
+    offline: true
+  loop: '{{ firewalld_reject_ports }}'
+  when: firewalld_reject_ports | length > 0
+  register: disable_ports
+
+- name: Manage rich-rule to firewalld | Add rich-rule to firewalld
+  ansible.posix.firewalld:
+    zone: '{{ item.zone | default("public") }}'
+    rich_rule: '{{ item.rich_rule | default(item) }}'
+    permanent: true
+    state: '{{ item.state | default("enabled") }}'
+  loop: '{{ firewalld_manage_rich_rule }}'
+  when: firewalld_manage_rich_rule | length > 0
+  register: manage_rich_rule
+
+- name: Delete rich-rule to firewalld
+  ansible.posix.firewalld:
+    rich_rule: '{{ item }}'
+    permanent: true
+    state: disabled
+  loop: '{{ firewalld_del_rich_rule }}'
+  when: firewalld_del_rich_rule | length > 0
+  register: del_rich_rule
+
+- name: Manage service to firewalld
+  ansible.posix.firewalld:
+    zone: '{{ item.zone | default("public") }}'
+    service: '{{ item.service }}'
+    permanent: true
+    state: '{{ item.state }}'
+    offline: true
+  loop: '{{ firewalld_manage_service }}'
+  when: firewalld_manage_service | length > 0
+  register: manage_service
+
+- name: Managing the interface for zones
+  ansible.posix.firewalld:
+    zone: '{{ item.zone | default("public") }}'
+    interface: '{{ item.interface }}'
+    permanent: yes
+    state: "{{ item.state }}"
+  loop: "{{ firewalld_manage_interface_for_zone }}"
+  #when: firewalld_enable and firewalld_manage_interface_for_zone is defined
+  when:
+    - firewalld_enable
+    - firewalld_manage_interface_for_zone | length > 0
+  register: manage_interface_for_zone
+
+  # Для мгновенного применения настроек фаервола
+- name: Reload firewalld
+  ansible.builtin.service:
+    name: firewalld
+    state: reloaded
+  when:
+    - firewalld_enable
+    - manage_sources.changed or manage_ports.changed or disable_ports.changed or manage_rich_rule.changed or del_rich_rule.changed or manage_service.changed or manage_interface_for_zone.changed

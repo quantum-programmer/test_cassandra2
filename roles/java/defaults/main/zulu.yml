@@ -1,0 +1,15 @@
+# Zulu
+# zulu8-jdk.x86_64
+# zulu11-jre.x86_64-7.0.282-1
+java_zulu_name: "{{ java_zulu_name_generated | replace(' ', '') }}"
+
+java_zulu_name_generated: "
+  {% if java_subversion is defined %}
+    {% if ansible_distribution|lower in ['centos', 'almalinux'] %}
+      zulu{{ java_version }}-{{ java_type|lower }}-{{ java_version }}.0.{{ java_subversion }}-1
+    {% else %}
+      zulu{{ java_version }}-{{ java_type|lower }}={{ java_version }}.0.{{ java_subversion }}-1
+    {% endif %}
+  {% else %}
+    zulu{{ java_version }}-{{ java_type|lower }}
+  {% endif %}"

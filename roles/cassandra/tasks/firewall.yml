@@ -1,0 +1,74 @@
+- name: allow tcp access to storage port
+  firewalld:
+    rich_rule: rule family="ipv4" source address="{{ lookup('dig', item) }}" port port="{{ cassandra_storage_port }}" protocol="tcp" accept
+    state: enabled
+    permanent: yes
+  with_items:
+    - "{{ groups[cassandra_hosts_group] }}"
+  when: lookup('dig', item) != ansible_default_ipv4.address
+  notify: reload firewalld
+  tags: firewall
+
+- name: allow tcp access to storage ssl port
+  firewalld:
+    rich_rule: rule family="ipv4" source address="{{ lookup('dig', item) }}" port port="{{ cassandra_ssl_storage_port }}" protocol="tcp" accept
+    state: enabled
+    permanent: yes
+  with_items:
+    - "{{ groups[cassandra_hosts_group] }}"
+  when: lookup('dig', item) != ansible_default_ipv4.address
+  notify: reload firewalld
+  tags: firewall
+
+- name: allow tcp access to CQL native transport port
+  firewalld:
+    port: "{{ cassandra_native_transport_port }}/tcp"
+    state: "{{ 'enabled' if cassandra_start_native_transport else 'disabled' }}"
+    permanent: yes
+  notify: reload firewalld
+  tags: firewall
+
+- name: allow tcp access to Thrift rpc port
+  firewalld:
+    port: "{{ cassandra_rpc_port }}/tcp"
+    state: "{{ 'enabled' if cassandra_start_rpc else 'disabled' }}"
+    permanent: yes
+  notify: reload firewalld
+  tags: firewall
+
+- name: block tcp access to JMX port, to fix old settings
+  firewalld:
+    port: "{{ cassandra_jmx_port }}/tcp"
+    state: disabled
+    permanent: yes
+
+- name: allow tcp access to JMX port for allowed networks
+  firewalld:
+    rich_rule: rule family="ipv4" source address="{{ item }}" port port="{{ cassandra_jmx_port }}" protocol="tcp" accept
+    state: "{{ 'disabled' if cassandra_local_jmx else 'enabled' }}"
+    permanent: yes
+  loop: "{{ cassandra_jmx_port_allowed_list }}"
+  notify: reload firewalld
+  tags: firewall
+
+- name: allow tcp access to JMX port for cluster nodes
+  firewalld:
+    rich_rule: rule family="ipv4" source address="{{ lookup('dig', item) }}" port port="{{ cassandra_jmx_port }}" protocol="tcp" accept
+    state: "{{ 'disabled' if cassandra_local_jmx else 'enabled' }}"
+    permanent: yes
+  with_items:
+    - "{{ groups[cassandra_hosts_group] }}"
+  when: lookup('dig', item) != ansible_default_ipv4.address
+  notify: reload firewalld
+  tags: firewall
+
+- name: allow tcp access to mx4j-tools.jar
+  firewalld:
+    port: "{{ cassandra_mx4j_port }}/tcp"
+    state: "{{ 'disabled' if cassandra_local_mx4j else 'enabled' }}"
+    permanent: yes
+  notify: reload firewalld
+  tags: firewall
+
+- meta: flush_handlers
+  tags: firewall

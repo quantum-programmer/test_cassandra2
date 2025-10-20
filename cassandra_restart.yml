@@ -1,0 +1,6 @@
+- name: Аккуратный перезапуск кластера, по одной ноде
+  hosts: db
+  serial: 1
+  become: true
+  roles:
+    - cassandra_restart

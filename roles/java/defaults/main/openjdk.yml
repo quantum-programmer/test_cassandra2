@@ -1,0 +1,87 @@
+# Openjdk
+java_openjdk_path: "{{ java_openjdk_path_temp | trim }}"
+
+java_openjdk_path_temp: "
+  {% if ansible_distribution|lower in ['centos', 'almalinux'] %}
+    {% if java_type|lower == 'jdk' %}
+      /usr/lib/jvm/java
+    {% elif java_type|lower == 'jre' %}
+      /usr/lib/jvm/jre
+    {% endif %}
+  {% elif ansible_distribution|lower == 'ubuntu' or ansible_distribution|lower == 'debian' %}
+    {% if java_type|lower == 'jdk' %}
+      /usr/lib/jvm/java-{{ java_version }}-openjdk-amd64
+    {% elif java_type|lower == 'jre' %}
+      /usr/lib/jvm/java-{{ java_version }}-openjdk-amd64
+    {% endif %}
+  {% endif %}"
+
+java_openjdk_name: "{{ java_openjdk_name_temp | trim }}"
+
+java_openjdk_name_temp: "
+  {% if ansible_distribution|lower in ['centos', 'almalinux'] %}
+    {{ java_openjdk_name_centos | replace(' ', '') }}
+  {% elif ansible_distribution|lower == 'ubuntu' or ansible_distribution|lower == 'debian' %}
+    {{ java_openjdk_name_ubuntu | replace(' ', '') }}
+  {% endif %}"
+
+# java-11-openjdk-devel
+# java-11-openjdk-devel=11.0.8*
+# java-1.8.0-openjdk-devel=1.8.0.247*
+# java-1.8.0-openjdk-devel
+
+java_openjdk_name_centos: "
+  {% if java_subversion is defined %}
+    java-
+      {% if java_version <= 8 %}
+        1.{{ java_version }}.0
+      {% else %}
+        {{ java_version }}
+      {% endif %}
+        -openjdk
+          {%  if java_type|lower == 'jdk' %}
+            -devel-
+          {% endif %}
+        {% if java_version <= 8 %}
+          1.{{ java_version }}.0.{{ java_subversion }}*
+        {% else %}
+          {{ java_subversion }}*
+        {% endif %}
+  {% else %}
+    java-
+      {% if java_version <= 8 %}
+        1.{{ java_version }}.0
+      {% else %}
+        {{ java_version }}
+      {% endif %}
+        -openjdk
+        {%  if java_type|lower == 'jdk' %}
+          -devel
+        {% endif %}
+  {% endif %}"
+
+
+# openjdk-13-jdk
+# openjdk-8-jre
+java_openjdk_name_ubuntu: "
+  {% if java_subversion is defined %}
+    openjdk-{{ java_version }}
+        {%  if java_type|lower == 'jdk' %}
+          -jdk
+        {%  elif java_type|lower == 'jre' %}
+          -jre
+        {% endif %}
+        =
+      {% if java_version <= 8 %}
+        {{ java_version }}u{{ java_subversion }}*
+      {% else %}
+        {{ java_subversion }}*
+      {% endif %}
+  {% else %}
+    openjdk-{{ java_version }}
+      {%  if java_type|lower == 'jdk' %}
+        -jdk
+      {%  elif java_type|lower == 'jre' %}
+        -jre
+      {% endif %}
+  {% endif %}"

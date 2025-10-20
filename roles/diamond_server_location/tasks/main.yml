@@ -1,0 +1,30 @@
+- name: install required pip packages
+  pip:
+    name:
+      - "{{ 'netaddr>0.7,<0.9' if (ansible_python.version.major < 3) else 'netaddr>0.7' }}"
+      - "requests>1"
+    state: present
+  notify: diamond restarted
+
+- name: create path for ServerLocationCollector collector and config files
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: 0755
+  with_items:
+    - /etc/diamond/
+    - /usr/share/diamond/collectors/serverlocation
+
+- name: ServerLocationCollector present
+  copy:
+    src: ServerLocationCollector.py
+    dest: /usr/share/diamond/collectors/serverlocation/ServerLocationCollector.py
+    mode: 0644
+  notify: diamond restarted
+
+- name: ServerLocationCollector configured
+  template:
+    src: ServerLocationCollector.conf
+    dest: /etc/diamond/collectors/
+    mode: 0644
+  notify: diamond restarted

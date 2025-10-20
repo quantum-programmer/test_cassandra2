@@ -1,0 +1,81 @@
+# Vector
+vector_user: vector
+vector_group: vector
+
+vector_gpg_key_redhat:
+ - https://keys.datadoghq.com/DATADOG_RPM_KEY_CURRENT.public
+ - https://keys.datadoghq.com/DATADOG_RPM_KEY_B01082D3.public
+ - https://keys.datadoghq.com/DATADOG_RPM_KEY_FD4BF915.public
+
+vector_gpg_key_ubuntu:
+ - https://keys.datadoghq.com/DATADOG_APT_KEY_CURRENT.public
+ - https://keys.datadoghq.com/DATADOG_APT_KEY_F14F620E.public
+ - https://keys.datadoghq.com/DATADOG_APT_KEY_C0962C7D.public
+
+vector_repo: "nexus" # or "original"
+
+vector_repository_redhat: "https://yum.vector.dev/stable/vector-0/$basearch"
+vector_repository_ubuntu: "https://apt.vector.dev/"
+
+vector_download_url: "https://nexus.kontur.host/repository/kontur-raw/DBaaS/vector"
+
+# Для установки КОНКРЕТНОЙ версий vector
+## Для almalinux\centos:
+## vector_package_name: vector-0.30.0-1.x86_64
+## Для ubuntu:
+## vector_package_name: vector=0.30.0-1
+vector_package_name: vector
+# Для установки последней версий vector сделай 'latest'
+vector_package_state: present
+
+# Для скачивания из Nexus
+vector_version: "0.36.1-1"
+
+# toml | yaml
+vector_config_type: toml
+vector_data_dir: "/var/lib/vector"
+
+vector_config_default:
+  data_dir: "{{ vector_data_dir | default('/var/lib/vector') }}"
+  api:
+    enabled: "{{ vector_enable_api | default('True') }}"
+
+vector_config_override: {}
+vector_config: "{{ vector_config_default | combine(vector_config_override, recursive=True) }}"
+
+vector_components_default: {}
+vector_components_testing: "{ {% if not vector_components_override|length %}
+  'sources': [{
+    'name': 'dummy_logs',
+    'config': {
+      'type': 'demo_logs',
+      'format': 'syslog',
+      'interval': 1
+    }
+  }],
+  'transforms': [{
+    'name': 'parse_logs',
+    'config': {
+      'type': 'remap',
+      'inputs': [
+        'dummy_logs'
+      ],
+      'source': '. = parse_syslog!(string!(.message))'
+    }
+  }],
+  'sinks': [{
+    'name': 'console',
+    'config': {
+      'type': 'console',
+      'inputs': [
+        'parse_logs'
+      ],
+      'encoding': {
+        'codec': 'json'
+      }
+    }
+  }]
+  {% endif %} }"
+
+vector_components_override: {}
+vector_components: "{{ vector_components_default | combine(vector_components_testing, recursive=True) | combine(vector_components_override, recursive=True) }}"

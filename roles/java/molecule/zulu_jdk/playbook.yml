@@ -1,0 +1,8 @@
+---
+- name: Converge
+  hosts: all
+  roles:
+    - role: ../../java
+      java_type: jdk
+      java_vendor: zulu
+      java_version: 11
