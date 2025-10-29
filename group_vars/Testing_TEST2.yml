@@ -1,0 +1,65 @@
+##universal
+environment_type: "Testing"
+
+# Java
+java_vendor: "liberica"
+java_version: "11"
+java_type: "jdk"
+
+##cassandra version
+cassandra_version: "4.1"
+cassandra_download_url: "https://nexus.kontur.host/repository/kontur-yum/centos/zip/apache-cassandra-4.1.7-bin.tar.gz"
+cassandra_download_checksum: "sha256:5c28e09bfbd65ca79c4d8bcda9f5214ffa3edc42ab3c546eea2a68b97ff8da62"
+
+# Java
+java_vendor: "liberica"
+java_version: "8"
+java_type: "jdk"
+
+##cassandra conf
+cassandra_relocatable_suffix: "_test"
+cassandra_cluster_name: "TEST2"
+cassandra_memtable_allocation_type: "offheap_objects"
+cassandra_compaction_throughput_mb_per_sec: "64"
+cassandra_endpoint_snitch: "GossipingPropertyFileSnitch"
+cassandra_commitlog_directory: "/cassandra_test/commitlog"
+cassandra_saved_caches_directory: "/cassandra_test/saved_caches"
+cassandra_hints_directory: "/cassandra_test/hints"
+
+cassandra_data_file_directories:
+  - "/cassandra_test/data/"
+
+##cassandra heap
+cassandra_max_heap_size: "2G"
+cassandra_heap_newsize: "1G"
+
+
+#monitoring
+cassandra_cluster_monitoring_alias: "TEST2"
+
+##ports
+cassandra_storage_port: "7002"
+cassandra_ssl_storage_port: "7003"
+cassandra_native_transport_port: "9043"
+cassandra_rpc_port: "9161"
+cassandra_mx4j_port: "8082"
+cassandra_jmx_port: "7200"
+
+# #Monitoring
+# diamond_python_psutil_pkg_name: python3-psutil
+
+mm_notification_channel:
+  - "dbaas_automation"
+
+python_version: 2.7
+
+python2_install: true
+python2_almalinux_install: true
+python2_package_install: 
+  - python2
+  - python2-devel
+  - python2-pip
+  
+python3_install: true
+python3_package_install:
+ - python3-devel

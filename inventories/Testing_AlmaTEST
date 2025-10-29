@@ -1,0 +1,16 @@
+[db:children]
+xlt
+
+[xlt]
+db-cass-t11
+db-cass-t12
+db-cass-t13
+
+[seeds]
+db-cass-t11
+
+[Testing_AlmaTEST:children]
+db
+
+[dev:children]
+db

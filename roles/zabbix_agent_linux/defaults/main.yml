@@ -4,7 +4,7 @@ zbx_service_ip: default
 build: 1.0
 psk_number: PSK 003
 zabbix_dir: /etc/zabbix
-zabbix_plugins_url: https://nexus.kontur.host/repository/kontur-raw/zabbix/linux/zabbix_loadableplugins_linux_7.zip
+zabbix_plugins_url: https://nexus.kontur.host/repository/kontur-raw/zabbix/linux/zabbix_loadableplugins_linux_7_dev.zip
 zabbix_diskutils_url: https://nexus.kontur.host/repository/kontur-raw/zabbix/linux/zabbix_diskutils_linux_7.zip
 zabbix_osutils_url: https://nexus.kontur.host/repository/kontur-raw/zabbix/linux/zabbix_osutils_linux.zip
 
