@@ -44,6 +44,7 @@ cassandra_native_transport_port: "9043"
 cassandra_rpc_port: "9161"
 cassandra_mx4j_port: "8082"
 cassandra_jmx_port: "7200"
+cassandra_jolokia_port: "7778"
 
 # #Monitoring
 # diamond_python_psutil_pkg_name: python3-psutil
